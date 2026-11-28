@@ -929,27 +929,32 @@ def llm_answerable(question, hits):
 
 
 def _llm_judge_set(retriever, items, should_answer, pause):
-    """items: list of (question, payer, procedure_code). Returns (n_correct, mistakes)."""
-    correct, mistakes = 0, []
+    """items: list of (question, payer, procedure_code). Returns (n_correct, n_judged, mistakes, errors)."""
+    correct, judged, mistakes, errors = 0, 0, [], []
     for q, payer, code in items:
         hits = retriever.search(q, payer, str(code), k=3)
         try:
             ans, why = llm_answerable(q, hits)
         except Exception as e:
-            mistakes.append(("error", q, f"{type(e).__name__}: {str(e)[:80]}"))
+            errors.append((q, f"{type(e).__name__}: {str(e)[:80]}"))
+            time.sleep(pause)
             continue
+        judged += 1
         if ans == should_answer:
             correct += 1
         else:
             mistakes.append(("should answer, abstained" if should_answer else "should abstain, answered", q, why))
         time.sleep(pause)
-    return correct, mistakes
+    return correct, judged, mistakes, errors
 
 
-def _print_llm_block(lines, title, n_correct, n_total, mistakes, verb):
-    lines.append(f"{title:<46} {n_correct}/{n_total} {verb} ({n_correct / max(n_total, 1):.0%})")
+def _print_llm_block(lines, title, n_correct, n_judged, mistakes, errors, verb):
+    lines.append(f"{title:<46} {n_correct}/{n_judged} {verb} ({n_correct / max(n_judged, 1):.0%})"
+                 + (f"   [{len(errors)} not judged: API error]" if errors else ""))
     for kind, q, why in mistakes:
         lines.append(f"    [{kind}] {q}\n        reason: {why}")
+    for q, err in errors:
+        lines.append(f"    [not judged] {q}\n        error: {err}")
 
 
 def cmd_calibrate_abstain_llm(args):
@@ -960,10 +965,10 @@ def cmd_calibrate_abstain_llm(args):
     cov_items = [(q, payer, code) for _, q, payer, code, _ in EVAL_SET]
     unc_items = [(u["question"], u["payer"], u["procedure_code"]) for u in unc]
     lines = ["LLM answerability check: CALIBRATION set (for checking the prompt works; not a test result)", ""]
-    c1, m1 = _llm_judge_set(r, cov_items, True, args.sleep)
-    _print_llm_block(lines, "Covered questions answered:", c1, len(cov_items), m1, "answered")
-    c2, m2 = _llm_judge_set(r, unc_items, False, args.sleep)
-    _print_llm_block(lines, "Not-covered questions abstained:", c2, len(unc_items), m2, "abstained")
+    c1, j1, m1, e1 = _llm_judge_set(r, cov_items, True, args.sleep)
+    _print_llm_block(lines, "Covered questions answered:", c1, j1, m1, e1, "answered")
+    c2, j2, m2, e2 = _llm_judge_set(r, unc_items, False, args.sleep)
+    _print_llm_block(lines, "Not-covered questions abstained:", c2, j2, m2, e2, "abstained")
     print("\n".join(lines))
 
 
@@ -979,12 +984,12 @@ def cmd_eval_abstain_llm(args):
     v2i = [(u["question"], u.get("payer"), u["procedure_code"]) for u in v2]
 
     lines = ["LLM answerability check: BLIND evaluation (prompt fixed before this run)", ""]
-    c, m = _llm_judge_set(r, cov, True, args.sleep)
-    _print_llm_block(lines, "Blind covered questions answered:", c, len(cov), m, "answered")
-    c1, m1 = _llm_judge_set(r, v1, False, args.sleep)
-    _print_llm_block(lines, "Not covered, set 1 (seen before) abstained:", c1, len(v1), m1, "abstained")
-    c2, m2 = _llm_judge_set(r, v2i, False, args.sleep)
-    _print_llm_block(lines, "Not covered, set 2 (new, fair test) abstained:", c2, len(v2i), m2, "abstained")
+    c, j, m, e = _llm_judge_set(r, cov, True, args.sleep)
+    _print_llm_block(lines, "Blind covered questions answered:", c, j, m, e, "answered")
+    c1, j1, m1, e1 = _llm_judge_set(r, v1, False, args.sleep)
+    _print_llm_block(lines, "Not covered, set 1 (seen before) abstained:", c1, j1, m1, e1, "abstained")
+    c2, j2, m2, e2 = _llm_judge_set(r, v2i, False, args.sleep)
+    _print_llm_block(lines, "Not covered, set 2 (new, fair test) abstained:", c2, j2, m2, e2, "abstained")
     lines += ["", "Compare: reranker threshold flagged 1/11 of set 1 (analysis/abstain_eval.txt)."]
     text = "\n".join(lines)
     print(text)
