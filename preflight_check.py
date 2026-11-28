@@ -279,8 +279,10 @@ def check_static():
     check("evaluate_claim(" in app, "app.py calls evaluate_claim (the Assessment tab)")
     check("How It Works" not in app, "app.py has no 'How It Works' block")
     check(all(n in app for n in ("Nancy", "Yashasvi", "Rekha")), "app.py lists the three team members")
-    check("description" in app and "MISSING" in app and "NOT_ASSESSED" in app,
-          "app.py Assessment tab handles rule descriptions, MISSING and NOT_ASSESSED")
+    ui_py = ROOT / "app_panels" / "ui.py"                     # the MISSING pill may live in the shared UI helpers
+    shown = app + (ui_py.read_text(encoding="utf-8") if ui_py.exists() else "")
+    check("description" in app and "NOT_ASSESSED" in app and "MISSING" in shown,
+          "the app shows rule descriptions, MISSING and NOT_ASSESSED (app.py + app_panels/ui.py)")
 
     banned = ["auto-approve", "auto_approve", "automatically approved", "medical director"]
     for f in ["app.py", "app_panels/agent_panel.py", "app_panels/policy_panel.py", "src/agent/evaluate_claim.py",
