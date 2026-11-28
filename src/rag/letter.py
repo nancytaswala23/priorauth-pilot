@@ -9,7 +9,7 @@ cited policy sections, automated checks on every letter.
     checks = check_letter(letter, assessment, claim=claim_record)
 
 LLM is optional (default: none -> template letter). Set LLM_PROVIDER to one of:
-    groq     needs GROQ_API_KEY    (model: GROQ_MODEL,   default llama-3.3-70b-versatile)
+    groq     needs GROQ_API_KEY    (model: GROQ_MODEL,   default openai/gpt-oss-120b)
     gemini   needs GEMINI_API_KEY  (model: GEMINI_MODEL, default gemini-2.0-flash)
     ollama   local, no key         (model: OLLAMA_MODEL, default llama3.1:8b)
 Keys can also be put in a .env file in the repo root (never commit it).
@@ -296,8 +296,8 @@ def check_letter(letter, assessment, claim=None):
         "billing_code_present": bool(code) and code in s.get("request", ""),
         "place_of_service_present": "not documented" not in s.get("request", "").lower().split("place of service")[-1][:40]
                                      and "place of service" in s.get("request", "").lower(),
-        "auth_duration_present": "authorization duration" in s.get("request", "").lower()
-                                 and "duration: not documented" not in s.get("request", "").lower(),
+        "auth_duration_present": bool(re.search(r"authorization duration:\s*\d+\s*(day|week|month)",
+                                                s.get("request", ""), re.I)),
         "follow_up_present": bool(s.get("follow_up_plan")) and s["follow_up_plan"].lower() != "not documented.",
         "citations_valid": all(c in retrieved for c in letter.get("cited_chunks", [])),
         "no_invented_numbers": not invented,
