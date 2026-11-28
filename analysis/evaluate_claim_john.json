@@ -57,6 +57,10 @@
       "basis": "team_assumption"
     },
     {
+      "item": "Imaging in the emergency department or during an inpatient stay needs no separate precertification under this policy (the care setting is not used by the rules)",
+      "basis": "team_assumption"
+    },
+    {
       "item": "A candidate for surgery or interventional treatment, or a red flag (rule written; waiting for data)",
       "basis": "team_assumption"
     },

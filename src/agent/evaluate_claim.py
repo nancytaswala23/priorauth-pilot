@@ -316,8 +316,8 @@ def evaluate_case(case, policy, rules_cfg=None):
     for item in group.get(f"{payer.lower()}_not_evaluated", []):
         result["not_evaluated"].append({"item": item, "basis": "team_assumption"})
     for r in inactive:
-        result["not_evaluated"].append({"item": f"{r['description']} (rule written; waiting for data)",
-                                        "basis": "team_assumption"})
+        note = r.get("inactive_note", "rule written; waiting for data")
+        result["not_evaluated"].append({"item": f"{r['description']} ({note})", "basis": "team_assumption"})
     if code in [str(c) for c in group.get("assumed_codes", [])] and group.get("procedure_code_assumption"):
         result["not_evaluated"].append({"item": group["procedure_code_assumption"], "basis": "team_assumption"})
 

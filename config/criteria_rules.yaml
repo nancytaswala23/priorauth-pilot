@@ -111,6 +111,7 @@ procedures:
       - id: "lumbar_r2"
         applies_to: ["SampleCommercial"]
         active: false  # TURN ON (true) once surgical_candidate exists in CLAIM_CLINICAL for these claims
+        inactive_note: "rule written; waiting for data"
         rule: "surgical_candidate or red_flag_present"
         basis: "policy"
         samplecommercial_cites_chunk:
@@ -149,6 +150,9 @@ procedures:
           apnea policy mentions adults only in its preamble). Kept as a project scope assumption, labeled
           as team-added rather than presented as a payer requirement.
         severity: "high"
+        # The Day 1 decisions keep this rule on every procedure. To make it optional, set `active: false`
+        # on this one rule: every group reuses it, so one line switches it off everywhere.
+        inactive_note: "switched off by the team; not a policy requirement"
         description: "Patient is 18 or older"
         fail_text: "patient is {patient_age}, under the team's age-18 scope assumption"
 
@@ -157,6 +161,7 @@ procedures:
     samplecommercial_not_evaluated:
       - "Conservative treatment within the past 6 months (no treatment dates in the data)"
       - "Pre-operative planning for a scheduled lumbar surgery (separate pathway; no data field)"
+      - "Imaging in the emergency department or during an inpatient stay needs no separate precertification under this policy (the care setting is not used by the rules)"
     samplecommercial_fail_note: "Not checked (no data): pre-operative planning, a separate pathway in this policy."
     decision_logic: "ALL_RULES_MUST_PASS"
 
@@ -186,6 +191,7 @@ procedures:
         fail_text: "repeat cervical MRI within 12 months without a change in symptoms"
       - *age_rule
     samplecommercial_not_evaluated:
+      - "Urgent requests for suspected spinal cord compression can be phoned in and are reviewed within 72 hours (a process path; the data has no urgency field)"
       - "Pre-operative planning for scheduled cervical surgery (separate pathway; no data field)"
       - "Suspected infection, malignancy, inflammatory disease, or trauma with neurologic findings (the red-flag field stands in for these)"
     samplecommercial_fail_note: "Not checked (no data): pre-operative planning, a separate pathway in this policy."
@@ -244,6 +250,7 @@ procedures:
         fail_text: "no headache warning feature, new seizure, new focal deficit or red flag"
       - *age_rule
     samplecommercial_not_evaluated:
+      - "Imaging ordered from the emergency department for suspected stroke or acute neurologic change needs no precertification under this policy (no data field)"
       - "Demyelinating disease, tumor monitoring or pre-operative planning (separate pathways; no data field)"
     decision_logic: "ALL_RULES_MUST_PASS"
 

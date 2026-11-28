@@ -259,6 +259,59 @@ check("day 120, not adherent -> cpap_r2 FAIL", res(run("E0601", ahi=22.0, cpap_d
 r = run("E0601", ahi=22.0, cpap_days=None)
 check("days on CPAP not documented -> cannot tell if adherence applies -> MISSING", res(r, "cpap_r2") == "MISSING")
 
+# ------------------------------------------------------------------ red-flag exception and emergencies
+print("\n== Red-flag exception (a suspected emergency such as cauda equina must never be blocked by the wait)")
+# The original verified scenario: a Medicare patient at 2 weeks, no radiculopathy code, with a red flag.
+r = run("72148", "Medicare", "MA", conservative_treatment_weeks=2, diagnosis_codes=["M53.0"], red_flag_present=True)
+check("Medicare, 2 weeks, no radiculopathy code, RED FLAG -> both rules PASS via the exception -> MEETS",
+      res(r, "lumbar_r1") == "PASS" and res(r, "lumbar_med_r2") == "PASS" and r["decision"] == ev.MEETS
+      and all(x["via"] == "red_flag_exception" for x in r["rules"] if x["rule_id"] != "age_18"))
+r = run("72148", "Medicare", "MA", conservative_treatment_weeks=2, diagnosis_codes=["M53.0"], red_flag_present=False)
+check("the same Medicare patient WITHOUT a red flag -> DOES_NOT_MEET (the exception is what makes the difference)",
+      r["decision"] == ev.DOES_NOT_MEET)
+r = run("72148", conservative_treatment_weeks=1, red_flag_present=True)
+check("commercial lumbar, 1 week + red flag -> MEETS via the exception", r["decision"] == ev.MEETS and r["rules"][0]["via"] == "red_flag_exception")
+r = run("73721", xray_done=True, mechanical_symptoms=False, conservative_treatment_weeks=1, xray_oa_severity="severe", red_flag_present=True)
+check("knee MRI, no mechanical symptoms, severe arthritis, 1 week + red flag -> knee_r2 PASS via the exception",
+      res(r, "knee_r2") == "PASS" and r["rules"][1]["via"] == "red_flag_exception")
+r = run("72141", radiculopathy=False, conservative_treatment_weeks=1, myelopathy_signs=False,
+        prior_imaging_within_12mo=False, symptom_change=False, red_flag_present=True)
+check("cervical MRI, 1 week + red flag -> cervical_r1 PASS via the exception", res(r, "cervical_r1") == "PASS" and r["rules"][0]["via"] == "red_flag_exception")
+r = run("70551", headache_warning_features=False, new_seizure=False, focal_deficit=False, red_flag_present=True)
+check("brain MRI, nothing else, + red flag -> brain_r1 PASS via the exception", res(r, "brain_r1") == "PASS" and r["rules"][0]["via"] == "red_flag_exception")
+check("an emergency with NO policy (Medicare / CA) is never dropped: NOT_ASSESSED, routed to a human",
+      run("72148", "Medicare", "CA", conservative_treatment_weeks=1, red_flag_present=True)["routing"] == ev.HUMAN_REVIEW)
+# Day 1 and the policies give ESI, total knee, sleep testing and CPAP no red-flag exception, so none is invented.
+no_exc = [("62323", dict(radiculopathy=False, esi_sessions_12mo=0)), ("27447", dict(xray_oa_severity="mild", bmi=30.0)),
+          ("95806", dict(osa_symptoms=False)), ("E0601", dict(ahi=2.0))]
+check("ESI / total knee / sleep testing / CPAP: a red flag does NOT rescue a failed rule (their policies have no such exception)",
+      all(run(code, **extra, red_flag_present=True)["decision"] == ev.DOES_NOT_MEET for code, extra in no_exc))
+groups_with = sorted({g for g, grp in CFG["procedures"].items() for x in grp["rules"] if "red_flag_present" in x["rule"]})
+check("the exception lives in exactly the groups Day 1 lists: lumbar, cervical, knee, brain", groups_with == ["brain_mri", "cervical_mri", "knee_mri", "lumbar_mri"])
+check("knee MRI's acute-injury exception (X-ray not needed) is modeled", res(run("73721", xray_done=False, acute_injury=True, mechanical_symptoms=True), "knee_r1") == "PASS")
+for code, word in (("72148", "emergency department"), ("72141", "Urgent requests"), ("70551", "emergency department")):
+    check(f"{code}: the policy's emergency / urgent provision is shown under 'not checked'",
+          any(word in n["item"] for n in run(code)["not_evaluated"]))
+
+print("\n== The age rule: a labeled team assumption, on by default, switchable off by the team")
+r = run("72141", **dict(radiculopathy=True, conservative_treatment_weeks=8, surgical_candidate=True, myelopathy_signs=False,
+                        prior_imaging_within_12mo=False, symptom_change=False))
+check("age rule is on by default for every group and labeled team_assumption",
+      "age_18" in ids(run("72148", conservative_treatment_weeks=8)) and r["rules"][-1]["rule_id"] == "age_18"
+      and r["rules"][-1]["basis"] == "team_assumption" and r["rules"][-1]["cites_chunk"] == [])
+check("every group carries the age rule",
+      all(any(x["id"] == "age_18" for x in grp["rules"]) for grp in CFG["procedures"].values()))
+off = copy.deepcopy(CFG)
+next(x for x in off["procedures"]["lumbar_mri"]["rules"] if x["id"] == "age_18")["active"] = False
+check("[age switched off] a 16-year-old is no longer held back, in every group",
+      all(run(c, cfg=off, patient_age=16, **kw)["decision"] == ev.MEETS for c, kw in (
+          ("72148", dict(conservative_treatment_weeks=8)), ("95806", dict(osa_symptoms=True)))))
+r = run("72148", cfg=off, patient_age=16, conservative_treatment_weeks=8)
+check("[age switched off] the screen says so: 'switched off by the team; not a policy requirement'",
+      "age_18" not in ids(r) and any("18 or older" in n["item"] and "switched off by the team" in n["item"] for n in r["not_evaluated"]))
+r = run("72148", patient_age=16, conservative_treatment_weeks=2)
+check("[age on] a failed POLICY rule is still reported as DOES_NOT_MEET even for a minor", r["decision"] == ev.DOES_NOT_MEET)
+
 # ------------------------------------------------------------------ decisions and routing (Day 1, section 4)
 print("\n== Decisions and routing (Day 1, section 4)")
 base = dict(conservative_treatment_weeks=8)
