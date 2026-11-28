@@ -4,6 +4,7 @@
   "procedure_code": "72148",
   "payer": "Medicare",
   "state": "NY",
+  "rule_group": "lumbar_mri",
   "inputs": {
     "patient_age": 64,
     "diagnosis_codes": [
@@ -11,16 +12,20 @@
       "M54.16"
     ],
     "conservative_treatment_weeks": 3,
-    "red_flag_present": false
+    "red_flag_present": false,
+    "place_of_service": null
   },
   "rules": [
     {
-      "rule_id": "r1_conservative_or_red_flag",
+      "rule_id": "lumbar_r1",
       "rule": "conservative_treatment_weeks >= 6 or red_flag_present",
+      "description": "At least 6 weeks of conservative treatment, or a red flag",
       "basis": "policy",
       "result": "FAIL",
       "via": null,
-      "observed": "3 weeks of conservative treatment; red flag: no",
+      "observed": "conservative treatment (weeks): 3; red flag: no",
+      "missing_fields": [],
+      "why": "3 weeks of conservative treatment (policy needs 6 or more) and no red flag",
       "cites_chunk": [
         "medicare_lcd_lumbar_mri::coverage_indications_limitations_and_or_medical_necessity",
         "medicare_lcd_lumbar_mri::red_flag_conditions"
@@ -28,12 +33,15 @@
       "citations_in_policy": true
     },
     {
-      "rule_id": "r2_radiculopathy_dx_or_red_flag",
+      "rule_id": "lumbar_med_r2",
       "rule": "any(code in diagnosis_codes for code in ['M54.16', 'M54.17', 'M51.16']) or red_flag_present",
+      "description": "Qualifying diagnosis (radiculopathy), or a red flag",
       "basis": "policy_with_code_translation",
       "result": "PASS",
       "via": null,
       "observed": "diagnosis history: M51.16, M54.16; red flag: no",
+      "missing_fields": [],
+      "why": null,
       "cites_chunk": [
         "medicare_lcd_lumbar_mri::coverage_indications_limitations_and_or_medical_necessity",
         "medicare_lcd_lumbar_mri::red_flag_conditions"
@@ -41,12 +49,15 @@
       "citations_in_policy": true
     },
     {
-      "rule_id": "r3_adult_age",
+      "rule_id": "age_18",
       "rule": "patient_age >= 18",
+      "description": "Patient is 18 or older",
       "basis": "team_assumption",
       "result": "PASS",
       "via": null,
-      "observed": "age 64",
+      "observed": "age: 64",
+      "missing_fields": [],
+      "why": null,
       "cites_chunk": [],
       "citations_in_policy": true
     }
@@ -60,15 +71,16 @@
   "warnings": [],
   "decision": "DOES_NOT_MEET_CRITERIA",
   "decision_reason": "Does not meet the policy criteria. Rule 1: 3 weeks of conservative treatment (policy needs 6 or more) and no red flag.",
-  "routing": "human_review",
+  "routing": "HUMAN_REVIEW",
   "admin": {
     "billing_code": "72148",
+    "place_of_service": null,
     "auth_duration": {
-      "value": "Set by the insurer; not defined in our policies",
+      "value": "60 days",
       "basis": "team_assumption"
     },
     "follow_up_plan": {
-      "value": "A reviewer examines the failed or unassessable criteria before anything is submitted.",
+      "value": "Review results with the patient and update the treatment plan",
       "basis": "team_assumption"
     },
     "documentation_chunk": "medicare_lcd_lumbar_mri::documentation_requirements"
@@ -108,6 +120,8 @@
         "score": null
       }
     ],
+    "answers_question": null,
+    "reason": "found",
     "message": "Main policy sections (direct lookup by chunk ID, no search score)."
   }
 }
