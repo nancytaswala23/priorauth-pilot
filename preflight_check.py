@@ -20,6 +20,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
 os.chdir(ROOT)
+os.environ["LLM_PROVIDER"] = "none"      # nothing in this script may call Groq (or any LLM): letters use the template
 sys.path.insert(0, str(ROOT / "src" / "agent"))
 sys.path.insert(0, str(ROOT / "src" / "rag"))
 
@@ -102,6 +103,22 @@ def check_data(con, kind):
     ok = bool(john) and john[0] == "P1000" and int(john[1]) == 72149 and int(john[2]) == 3 \
         and not john[3] and john[4] == "SampleCommercial" and john[5] == "CA"
     check(ok, "John = C10001: P1000, SampleCommercial, CA, 72149, 3 weeks, no red flag", f"found {john}")
+    # Day 1 data that Nancy still has to add. Missing is a WARN (a to-do), not a failure.
+    try:
+        con.execute("SELECT place_of_service FROM claims LIMIT 1").fetchone()
+        rep("PASS", "claims.place_of_service exists")
+    except Exception:  # noqa: BLE001
+        rep("WARN", "claims.place_of_service is not in the data yet", "waiting for Nancy; letters cannot pass the place-of-service check until it exists")
+    try:
+        n = con.execute("SELECT COUNT(*) FROM claim_clinical").fetchone()[0]
+        rep("PASS", f"claim_clinical table exists ({n} rows)")
+    except Exception:  # noqa: BLE001
+        rep("WARN", "claim_clinical table is not in the data yet", "waiting for Nancy; rules for the 6 new procedures cannot run on real claims yet")
+    new = one(con, "SELECT COUNT(*) FROM claims WHERE procedure_code NOT IN (72148, 72149, 72158, 99213, 99214)")[0]
+    if new:
+        rep("PASS", f"claims for the new procedures: {new}")
+    else:
+        rep("WARN", "no claims for the 6 new procedures yet", "waiting for Nancy")
 
 
 # -------------------------------------------------------- Yashasvi: policy
@@ -113,7 +130,7 @@ def check_policy(con):
         rep("FAIL", "cannot import retrieve_policy", str(e)[:100])
         return None
     keys = {"found", "procedure_code", "payer", "state", "patient_region", "jurisdiction",
-            "policy_id", "synthetic", "sections", "message"}
+            "policy_id", "synthetic", "sections", "message", "reason"}
     a = retrieve_policy("72148", "Medicare", "MA")
     check(keys <= set(a), "output has every field of the agreed format")
     check(a["found"] and a["policy_id"] == "medicare_lcd_lumbar_mri" and a["jurisdiction"] == "JK"
@@ -131,14 +148,34 @@ def check_policy(con):
     rows = all_(con, "SELECT c.procedure_code, p.insurance, p.state FROM claims c "
                      "JOIN patients p ON p.patient_id = c.patient_id "
                      "WHERE c.procedure_code IN (72148, 72149, 72158)")
+    check(a["reason"] == "found" and c["reason"] == "no_policy_for_payer_region"
+          and retrieve_policy("99214", "SampleCommercial", "CA")["reason"] == "not_in_library",
+          "reason field: found / no_policy_for_payer_region / not_in_library")
     hit = sum(1 for code, payer, st in rows if retrieve_policy(str(code), payer, st)["found"])
-    check(len(rows) == 199 and hit == 199, f"lumbar MRI claims that find a policy: {hit}/{len(rows)} (demo says 199/199)")
+    if len(rows) == 199:
+        check(hit == 199, f"lumbar MRI claims that find a policy: {hit}/{len(rows)} (demo says 199/199)")
+    else:
+        rep("WARN", f"lumbar MRI claim count changed to {len(rows)} ({hit} find a policy)", "the demo's 199/199 line needs updating")
     return retrieve_policy
 
 
 # ---------------------------------------------------------- Rekha: evaluate
+def claim_for_letter(con, cid):
+    """The 7 claim keys the letter reads."""
+    r = con.execute("SELECT c.patient_id, c.procedure_code, c.diagnosis_code, c.conservative_treatment_weeks, "
+                    "c.red_flag_present, p.insurance FROM claims c JOIN patients p ON p.patient_id = c.patient_id "
+                    "WHERE c.claim_id = ?", [cid]).fetchone()
+    try:
+        pos = con.execute("SELECT place_of_service FROM claims WHERE claim_id = ?", [cid]).fetchone()[0]
+    except Exception:  # noqa: BLE001
+        pos = None
+    return {"patient_id": r[0], "procedure_code": str(r[1]), "diagnosis_code": r[2],
+            "conservative_treatment_weeks": r[3], "red_flag_present": bool(r[4]), "insurance": r[5],
+            "place_of_service": pos}
+
+
 def check_agent(con):
-    head("REKHA - evaluate_claim() on the four plan test cases")
+    head("REKHA - evaluate_claim() on the plan test cases")
     try:
         import evaluate_claim as ev
     except Exception as e:  # noqa: BLE001
@@ -149,41 +186,74 @@ def check_agent(con):
         return next((x for x in r["rules"] if x["rule_id"] == rid), None)
 
     j = ev.evaluate_claim("C10001", con=con)
-    check(j["decision"] == "DOES_NOT_MEET_CRITERIA" and j["routing"] == "human_review"
-          and rule(j, "r1_conservative_or_red_flag")["result"] == "FAIL",
-          "John C10001 -> DOES_NOT_MEET_CRITERIA, Rule 1 FAIL, human_review")
-    check(j["policy"]["policy_id"] == "commercial_lumbar_mri" and len(j["rules"]) == 2,
+    check(j["decision"] == "DOES_NOT_MEET_CRITERIA" and j["routing"] == "HUMAN_REVIEW"
+          and rule(j, "lumbar_r1")["result"] == "FAIL",
+          "John C10001 -> DOES_NOT_MEET_CRITERIA, lumbar_r1 FAIL, HUMAN_REVIEW")
+    check(j["policy"]["policy_id"] == "commercial_lumbar_mri" and [x["rule_id"] for x in j["rules"]] == ["lumbar_r1", "age_18"],
           "John uses the commercial policy and only 2 rules (radiculopathy rule is Medicare-only)")
     r = ev.evaluate_claim("C10286", con=con)
-    x = rule(r, "r1_conservative_or_red_flag")
+    x = rule(r, "lumbar_r1")
     check(x["result"] == "PASS" and x["via"] == "red_flag_exception" and r["decision"] == "MEETS_CRITERIA",
-          "Red flag C10286 -> Rule 1 PASS via red-flag exception, MEETS_CRITERIA")
+          "Red flag C10286 -> lumbar_r1 PASS via red-flag exception, MEETS_CRITERIA")
     c = ev.evaluate_claim("C10006", con=con)
     check(c["policy"]["policy_id"] == "commercial_lumbar_mri" and c["decision"] == "MEETS_CRITERIA",
           "Commercial C10006 -> commercial policy, MEETS_CRITERIA")
     m = ev.evaluate_claim("C10203", con=con)
-    check(m["policy"]["jurisdiction"] == "JK" and rule(m, "r1_conservative_or_red_flag")["result"] == "FAIL"
-          and rule(m, "r2_radiculopathy_dx_or_red_flag")["result"] == "PASS",
-          "Medicare C10203 -> LCD region JK, Rule 1 FAIL, Rule 2 PASS")
+    check(m["policy"]["jurisdiction"] == "JK" and rule(m, "lumbar_r1")["result"] == "FAIL"
+          and rule(m, "lumbar_med_r2")["result"] == "PASS",
+          "Medicare C10203 -> LCD region JK, lumbar_r1 FAIL, lumbar_med_r2 PASS")
     n = ev.evaluate_claim("C10000", con=con)
-    check(n["policy"]["found"] is False and n["routing"] == "human_review" and n["rules"] == [],
-          "No policy (office visit C10000) -> routed to human, no rules run")
-    for res in (j, r, c, m, n):
-        check(set(res["admin"]) >= {"billing_code", "auth_duration", "follow_up_plan"}
-              and res["admin"]["auth_duration"]["basis"] == "team_assumption"
-              and res["admin"]["follow_up_plan"]["basis"] == "team_assumption",
-              f"{res['claim_id']}: admin elements present and labeled team_assumption")
+    check(n["decision"] == "NOT_ASSESSED" and n["policy"]["found"] is False and n["rules"] == []
+          and "may not require prior authorization" in n["decision_reason"],
+          "Office visit C10000 -> NOT_ASSESSED, 'may not require prior authorization'")
+    np_ = ev.evaluate_case({"claim_id": "T", "patient_id": "P", "procedure_code": "72148", "payer": "Medicare",
+                            "state": "CA", "patient_age": 60, "diagnosis_codes": ["M54.16"],
+                            "conservative_treatment_weeks": 8, "red_flag_present": False},
+                           __import__("retrieve_policy").retrieve_policy("72148", "Medicare", "CA"))
+    check(np_["decision"] == "NOT_ASSESSED" and np_["routing"] == "HUMAN_REVIEW" and np_["rules"] == [],
+          "No policy for the region (Medicare / CA / 72148) -> NOT_ASSESSED, routed to a human")
+    for res in (j, r, c, m):
+        a = res["admin"]
+        check(a["auth_duration"] == {"value": "60 days", "basis": "team_assumption"}
+              and a["follow_up_plan"]["basis"] == "team_assumption" and a["follow_up_plan"]["value"],
+              f"{res['claim_id']}: authorization duration is '60 days' and follow-up present, both labeled team_assumption")
+        check(all(x["description"] and x["observed"] for x in res["rules"]),
+              f"{res['claim_id']}: every rule has a description and the values it saw")
+
+    # The drafted letter's 10 checks, with the template only (0 credits).
+    try:
+        from letter import draft_letter
+    except Exception as e:  # noqa: BLE001
+        rep("FAIL", "cannot import the letter module", str(e)[:100])
+        return
+    for res in (r, c, ev.evaluate_claim("C10284", con=con)):
+        claim = claim_for_letter(con, res["claim_id"])
+        L = draft_letter(res, claim=claim, provider="none")
+        failing = [k for k, v in L["checks"].items() if v is False and k != "all_passed"]
+        label = f"{res['claim_id']}: template letter passes the 10 checks"
+        if not failing:
+            rep("PASS", label)
+        elif failing == ["place_of_service_present"] and not claim["place_of_service"]:
+            rep("WARN", label + " except place_of_service", "waiting for Nancy's place_of_service column")
+        else:
+            rep("FAIL", label, f"failing: {failing}")
 
 
 # --------------------------------------------------- wiring, wording, files
 FILES = ["app.py", "setup_duckdb.py", "add_procedures.py", "src/agent/evaluate_claim.py",
          "src/rag/retrieve_policy.py", "src/ui/data_panel.py", "app_panels/policy_panel.py",
-         "app_panels/agent_panel.py", "config/criteria_rules.yaml", "test_evaluate_claim.py"]
+         "app_panels/agent_panel.py", "config/criteria_rules.yaml", "test_evaluate_claim.py", "test_rules.py"]
 
 
 def top_level_names(path):
     tree = ast.parse(Path(path).read_text(encoding="utf-8"))
-    return {n.name for n in tree.body if isinstance(n, (ast.FunctionDef, ast.ClassDef))}
+    names = {n.name for n in tree.body if isinstance(n, (ast.FunctionDef, ast.ClassDef))}
+    for n in tree.body:                      # constants such as DRAFT_FOR, NAVY, TEAL
+        if isinstance(n, ast.Assign):
+            names |= {t.id for t in n.targets if isinstance(t, ast.Name)}
+        if isinstance(n, (ast.Import, ast.ImportFrom)):
+            names |= {(a.asname or a.name).split(".")[0] for a in n.names}
+    return names
 
 
 def check_static():
@@ -206,11 +276,11 @@ def check_static():
             missing = [a.name for a in node.names if a.name not in have]
             check(path.exists() and not missing, f"app.py import ok: from {node.module} import {', '.join(a.name for a in node.names)}",
                   f"missing {missing or path}")
-    check("render_agent_panel(" in app, "app.py calls render_agent_panel (your panel is wired in)",
-          "app.py is still the old version -- copy the new app.py")
-    side = app[app.find("SIDEBAR"):app.find("MAIN CONTENT")]
-    check("How It Works" not in side and "GitHub" not in side, "sidebar has no 'How It Works' / GitHub / demo date")
-    check(all(n in side for n in ("Nancy", "Yashasvi", "Rekha")), "sidebar lists the three team members")
+    check("evaluate_claim(" in app, "app.py calls evaluate_claim (the Assessment tab)")
+    check("How It Works" not in app, "app.py has no 'How It Works' block")
+    check(all(n in app for n in ("Nancy", "Yashasvi", "Rekha")), "app.py lists the three team members")
+    check("description" in app and "MISSING" in app and "NOT_ASSESSED" in app,
+          "app.py Assessment tab handles rule descriptions, MISSING and NOT_ASSESSED")
 
     banned = ["auto-approve", "auto_approve", "automatically approved", "medical director"]
     for f in ["app.py", "app_panels/agent_panel.py", "app_panels/policy_panel.py", "src/agent/evaluate_claim.py",
@@ -256,13 +326,15 @@ def check_static():
 
 # -------------------------------------------------------- run other tools
 def run_tools():
-    head("YOUR TEST SUITE AND THE CITATION CHECKER (run as separate programs)")
+    head("YOUR TEST SUITES AND THE CITATION CHECKER (run as separate programs; 0 Groq calls)")
     for label, cmd, ok_text in [
         ("test_evaluate_claim.py", [sys.executable, "test_evaluate_claim.py"], "ALL CHECKS PASSED"),
+        ("test_rules.py (all 8 procedure groups, letters)", [sys.executable, "test_rules.py"], "ALL CHECKS PASSED"),
         ("verify-citations", [sys.executable, "src/rag/rag_pipeline.py", "verify-citations"], "0 missing"),
     ]:
         try:
-            p = subprocess.run(cmd, capture_output=True, text=True, timeout=600)
+            p = subprocess.run(cmd, capture_output=True, text=True, timeout=600,
+                               env={**os.environ, "LLM_PROVIDER": "none"})
             out = p.stdout + p.stderr
             check(p.returncode == 0 and ok_text in out, f"{label} -> '{ok_text}'",
                   "see output: " + out.strip().splitlines()[-1][:100] if out.strip() else "no output")
@@ -283,13 +355,15 @@ def main():
     print(f"PASS {COUNT['PASS']}   FAIL {COUNT['FAIL']}   WARN {COUNT['WARN']}   SKIP {COUNT['SKIP']}")
     print("ALL GOOD" if COUNT["FAIL"] == 0 else "SOMETHING NEEDS FIXING -- see the [FAIL] lines above")
     print("""
-Now check on screen (python3 -m streamlit run app.py):
-  1. Data tab: type 'medicare ny' in the search box; the list narrows.
-  2. C10001 -> Evaluate -> DOES_NOT_MEET_CRITERIA; Summary says commercial_lumbar_mri / SampleCommercial.
-  3. Pick C10203 (do NOT click Evaluate): Assessment tab asks you to click Evaluate (no stale result).
-  4. Evaluate C10203: Summary now says medicare_lcd_lumbar_mri / JK.
-  5. C10286 -> Evaluate: Rule 1 shows PASS (red-flag exception).  C10000 -> 'No policy' / cannot assess.
-  6. Sidebar: team names only. No 'auto-approve' or 'Decision' anywhere.""")
+Now check on screen (python3 -m streamlit run app.py). Keep LLM_PROVIDER unset so nothing calls Groq:
+  1. Sidebar: pick C10001 -> Assessment tab -> Run assessment: "Does not meet criteria"; Rule 1 shows
+     "At least 6 weeks of conservative treatment, or a red flag", FAIL, and "What the agent saw: ... 3".
+  2. Pick C10203 WITHOUT clicking Run assessment: the Assessment tab asks you to click it (no stale result).
+  3. Run it: Summary says medicare_lcd_lumbar_mri / region JK.
+  4. C10286 -> Run assessment: Rule 1 PASS with a "via red-flag exception" chip.
+  5. Turn OFF 'Only procedures in our policy library', pick an office visit (e.g. C10000) -> Run assessment:
+     grey "Not assessed", "may not require prior authorization", and no letter offered.
+  6. Summary tab, John: no letter is drafted (it goes to staff review first).""")
     sys.exit(1 if COUNT["FAIL"] else 0)
 
 

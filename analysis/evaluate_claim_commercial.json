@@ -4,43 +4,47 @@
   "procedure_code": "72148",
   "payer": "SampleCommercial",
   "state": "NJ",
+  "rule_group": "lumbar_mri",
   "inputs": {
     "patient_age": 47,
     "diagnosis_codes": [
       "M53.0"
     ],
     "conservative_treatment_weeks": 12,
-    "red_flag_present": false
+    "red_flag_present": false,
+    "place_of_service": null
   },
   "rules": [
     {
-      "rule_id": "r1_conservative_or_red_flag",
+      "rule_id": "lumbar_r1",
       "rule": "conservative_treatment_weeks >= 6 or red_flag_present",
+      "description": "At least 6 weeks of conservative treatment, or a red flag",
       "basis": "policy",
       "result": "PASS",
       "via": null,
-      "observed": "12 weeks of conservative treatment; red flag: no",
+      "observed": "conservative treatment (weeks): 12; red flag: no",
+      "missing_fields": [],
+      "why": null,
       "cites_chunk": [
         "commercial_lumbar_mri::medical_necessity_criteria"
       ],
       "citations_in_policy": true
     },
     {
-      "rule_id": "r3_adult_age",
+      "rule_id": "age_18",
       "rule": "patient_age >= 18",
+      "description": "Patient is 18 or older",
       "basis": "team_assumption",
       "result": "PASS",
       "via": null,
-      "observed": "age 47",
+      "observed": "age: 47",
+      "missing_fields": [],
+      "why": null,
       "cites_chunk": [],
       "citations_in_policy": true
     }
   ],
   "not_evaluated": [
-    {
-      "item": "Candidate for surgery or interventional treatment (needed for the 6-week pathway; no data field)",
-      "basis": "team_assumption"
-    },
     {
       "item": "Conservative treatment within the past 6 months (no treatment dates in the data)",
       "basis": "team_assumption"
@@ -48,20 +52,25 @@
     {
       "item": "Pre-operative planning for a scheduled lumbar surgery (separate pathway; no data field)",
       "basis": "team_assumption"
+    },
+    {
+      "item": "A candidate for surgery or interventional treatment, or a red flag (rule written; waiting for data)",
+      "basis": "team_assumption"
     }
   ],
   "warnings": [],
   "decision": "MEETS_CRITERIA",
   "decision_reason": "Meets the criteria that can be checked (2 of 2 rules passed). Some policy items could not be checked with our data (listed below).",
-  "routing": "ready_to_submit",
+  "routing": "READY_TO_SUBMIT",
   "admin": {
     "billing_code": "72148",
+    "place_of_service": null,
     "auth_duration": {
-      "value": "Set by the insurer; not defined in our policies",
+      "value": "60 days",
       "basis": "team_assumption"
     },
     "follow_up_plan": {
-      "value": "Submit the request with the documents listed in the policy, then track status.",
+      "value": "Review results with the patient and update the treatment plan",
       "basis": "team_assumption"
     },
     "documentation_chunk": "commercial_lumbar_mri::documentation_requirements"
@@ -101,6 +110,8 @@
         "score": null
       }
     ],
+    "answers_question": null,
+    "reason": "found",
     "message": "Main policy sections (direct lookup by chunk ID, no search score)."
   }
 }
