@@ -1,0 +1,24 @@
+============================================================
+LETTER EVALUATION
+============================================================
+Claims assessed: 36   decisions: MEETS_CRITERIA=20, DOES_NOT_MEET_CRITERIA=16
+Letters drafted: 20 (MEETS_CRITERIA / NEEDS_DOCS only)
+
+LLM letter accepted (passed all checks): 0/20 (0%)
+LLM letter rejected (failed a check):    20/20 (100%)
+LLM unavailable (key/limit/network):     0/20 (0%)
+
+Check pass rate              final letter    LLM attempt
+  billing_code_present         20/20 (100%)    20/20 (100%)
+  place_of_service_present     0/20 (0%)       0/20 (0%)
+  auth_duration_present        0/20 (0%)       0/20 (0%)
+  follow_up_present            20/20 (100%)    20/20 (100%)
+  citations_valid              20/20 (100%)    20/20 (100%)
+  no_invented_numbers          20/20 (100%)    20/20 (100%)
+  no_decision_language         20/20 (100%)    20/20 (100%)
+  assumptions_labeled          20/20 (100%)    20/20 (100%)
+  policy_sections_cited        20/20 (100%)    20/20 (100%)
+  documentation_complete       20/20 (100%)    20/20 (100%)
+
+Time per letter:     mean 2.62s  median 2.18s  max 7.82s
+Time per assessment: mean 0.130s  median 0.105s

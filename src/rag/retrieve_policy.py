@@ -90,16 +90,18 @@ def retrieve_policy(procedure_code, payer, state, question=None):
     result = {"found": False, "procedure_code": procedure_code, "payer": payer,
               "state": state, "patient_region": jurisdiction,
               "jurisdiction": jurisdiction, "policy_id": None,
-              "synthetic": None, "sections": [], "answers_question": None, "message": ""}
+              "synthetic": None, "sections": [], "answers_question": None, "reason": None, "message": ""}
 
     policy = _find_policy(procedure_code, payer, jurisdiction)
     if policy is None:
         in_library = any(str(procedure_code) in [str(c) for c in (p.get("procedure_codes") or [p["procedure_code"]])]
                          for p in load_config()["policies"])
         if not in_library:
+            result["reason"] = "not_in_library"
             result["message"] = (f"Procedure {procedure_code} is not in our policy library "
                                  f"(it may not require prior authorization).")
         else:
+            result["reason"] = "no_policy_for_payer_region"
             where = f" in region {jurisdiction}" if (payer.lower() == "medicare" and jurisdiction) else ""
             result["message"] = (f"No {payer} policy for procedure {procedure_code}{where}. "
                                  f"Route to human review.")
@@ -107,7 +109,7 @@ def retrieve_policy(procedure_code, payer, state, question=None):
 
     # jurisdiction = where the POLICY applies ("JK" or "national");
     # patient_region = the patient's Medicare region from their state.
-    result.update(found=True, policy_id=policy["policy_id"],
+    result.update(found=True, reason="found", policy_id=policy["policy_id"],
                   synthetic=bool(policy.get("synthetic", False)),
                   jurisdiction=str(policy.get("jurisdiction", "national")))
 

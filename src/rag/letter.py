@@ -26,6 +26,7 @@ import sys
 import urllib.error
 import urllib.request
 from datetime import date
+import time
 
 SECTIONS = ["header", "request", "clinical_summary", "medical_necessity",
             "documentation_enclosed", "follow_up_plan", "signature"]
@@ -173,16 +174,21 @@ def _prompt(assessment, base_letter):
     )
 
 
-def _post_json(url, payload, headers):
+def _post_json(url, payload, headers, retries=3):
     req = urllib.request.Request(url, data=json.dumps(payload).encode(),
                                  headers={"Content-Type": "application/json",
                                           "User-Agent": "PriorAuthPilot/1.0", **headers})
-    try:
-        with urllib.request.urlopen(req, timeout=120) as resp:
-            return json.loads(resp.read())
-    except urllib.error.HTTPError as e:
-        detail = e.read().decode("utf-8", "replace")[:200]
-        raise RuntimeError(f"HTTP {e.code}: {detail}") from None
+    for attempt in range(retries + 1):
+        try:
+            with urllib.request.urlopen(req, timeout=120) as resp:
+                return json.loads(resp.read())
+        except urllib.error.HTTPError as e:
+            if e.code == 429 and attempt < retries:   # rate limit: wait, then try again
+                wait = float(e.headers.get("Retry-After") or 10 * (attempt + 1))
+                time.sleep(min(wait, 60))
+                continue
+            detail = e.read().decode("utf-8", "replace")[:200]
+            raise RuntimeError(f"HTTP {e.code}: {detail}") from None
 
 
 def _call_llm(provider, prompt):
