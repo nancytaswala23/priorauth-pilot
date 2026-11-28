@@ -14,6 +14,7 @@ Command line (for testing):
 """
 
 import json
+import os
 import sys
 from pathlib import Path
 
@@ -119,6 +120,19 @@ def retrieve_policy(procedure_code, payer, state, question=None):
         hits = retriever.search(question, payer, procedure_code, jurisdiction, k=3)
         result["sections"] = [_section(h, h["score"]) for h in hits]
         threshold = _abstain_threshold() if getattr(retriever, "rerank", False) else None
+        if os.environ.get("ABSTAIN_METHOD", "reranker").lower() == "llm" and hits:
+            try:
+                from rag_pipeline import llm_answerable
+                answerable, why = llm_answerable(question, hits)
+                result["abstain_method"] = "llm"
+                result["answers_question"] = answerable
+                result["message"] = (f"Top {len(hits)} sections for: {question}" if answerable else
+                                     "This policy does not appear to answer that question. "
+                                     f"The closest sections are shown below, but they may not apply. ({why})")
+                return result
+            except Exception:
+                pass  # no LLM available: fall back to the reranker threshold below
+        result["abstain_method"] = "reranker"
         if threshold is not None and (not hits or hits[0]["score"] < threshold):
             result["answers_question"] = False
             result["message"] = ("This policy does not appear to answer that question. "

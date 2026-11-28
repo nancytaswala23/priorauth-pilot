@@ -26,7 +26,7 @@ from app_panels.policy_panel import render_policy_panel, load_search_models  # n
 from app_panels.report_pdf import build_assessment_pdf  # noqa: E402
 from src.rag.letter import DRAFT_FOR, letter_to_text, draft_letter  # noqa: E402
 from app_panels.ui import (AMBER, CORAL, GREY, NAVY, TEAL, badge, card, chip, esc,  # noqa: E402
-                           inject_css, kpi_row, kv_card, pill, section_title, stepper)
+                           inject_css, kpi_row, kv_card, pill, result_pill, section_title, stepper)
 
 # ---------------------------------------------------------------- page setup
 ASSETS = os.path.join(HERE, "assets")
@@ -159,13 +159,15 @@ DECISION_STYLE = {
     "MEETS_CRITERIA": ("Meets criteria", TEAL, "✅"),
     "NEEDS_DOCS": ("Needs documentation", AMBER, "📄"),
     "DOES_NOT_MEET_CRITERIA": ("Does not meet criteria", CORAL, "⚠️"),
+    "NOT_ASSESSED": ("Not assessed", GREY, "ℹ️"),
 }
 ROUTING_TEXT = {
     "READY_TO_SUBMIT": "Ready to submit to the insurer. The insurer makes the final decision.",
     "REQUEST_DOCUMENTATION": "Request the missing information from the provider, then run the assessment again.",
     "HUMAN_REVIEW": "Send to a staff member for review before anything is submitted.",
+    "NOT_ASSESSED": "Not assessed: no policy in our library applies to this request.",
 }
-ROUTING_ICON = {"READY_TO_SUBMIT": "✅", "REQUEST_DOCUMENTATION": "📄", "HUMAN_REVIEW": "👤"}
+ROUTING_ICON = {"READY_TO_SUBMIT": "✅", "REQUEST_DOCUMENTATION": "📄", "HUMAN_REVIEW": "👤", "NOT_ASSESSED": "ℹ️"}
 BASIS_LABEL = {"policy": "Policy", "policy_with_code_translation": "Policy · code mapping",
                "team_assumption": "Team assumption"}
 
@@ -343,11 +345,15 @@ with tab3:
             st.markdown("#### Rule checks")
             sections = {s["chunk_id"]: s for s in (ev.get("policy") or {}).get("sections", [])}
             for i, rule in enumerate(ev.get("rules", []), 1):
-                passed = rule.get("result") == "PASS"
                 basis = BASIS_LABEL.get(rule.get("basis"), rule.get("basis") or "")
+                label = rule.get("description") or friendly_rule(rule.get("rule"))
                 with st.container(border=True):
-                    st.markdown(f"{pill(passed)} &nbsp; <b>Rule {i}: {esc(friendly_rule(rule.get('rule')))}</b>"
+                    st.markdown(f"{result_pill(rule.get('result'))} &nbsp; <b>Rule {i}: {esc(label)}</b>"
                                 f" &nbsp; {chip(basis)}", unsafe_allow_html=True)
+                    if rule.get("why"):
+                        st.caption(f"Why: {rule['why']}")
+                    if rule.get("missing_fields"):
+                        st.caption("Missing: " + ", ".join(rule["missing_fields"]))
                     cites = rule_citations(rule)
                     if cites:
                         with st.expander("Policy text this rule is based on"):
