@@ -29,11 +29,13 @@ DECISIONS = {
     "MEETS_CRITERIA": ("Meets criteria", colors.HexColor("#0E9F8E")),
     "NEEDS_DOCS": ("Needs documentation", colors.HexColor("#C7801A")),
     "DOES_NOT_MEET_CRITERIA": ("Does not meet criteria", colors.HexColor("#E4572E")),
+    "NOT_ASSESSED": ("Not assessed", colors.HexColor("#5B6C75")),
 }
 ROUTING = {
     "READY_TO_SUBMIT": "Ready to submit to the insurer. The insurer makes the final decision.",
     "REQUEST_DOCUMENTATION": "Request the missing information from the provider, then run the assessment again.",
     "HUMAN_REVIEW": "Send to a staff member for review before anything is submitted.",
+    "NOT_ASSESSED": "Not assessed: no policy in our library applies to this request.",
 }
 BASIS = {
     "policy": "Policy",
@@ -167,14 +169,18 @@ def build_assessment_pdf(evaluation, facts=None, letter=None):
     story.append(Paragraph("Rule checks", h2))
     rows = [[Paragraph("Result", head), Paragraph("Rule", head), Paragraph("Basis", head), Paragraph("Policy sections", head)]]
     for rule in ev.get("rules", []):
-        passed = rule.get("result") == "PASS"
+        result = str(rule.get("result") or "").upper()
+        label, color_hex = {"PASS": ("PASS", "#0E9F8E"), "MISSING": ("Missing", "#C7801A")}.get(result, ("FAIL", "#E4572E"))
         cites = _citations(rule)
         cited = ", ".join(sections[c]["section"] if c in sections else c.split("::")[-1].replace("_", " ") for c in cites)
         if not cited and rule.get("basis") == "team_assumption":
             cited = "Not stated in any policy"
         rows.append([
-            Paragraph(f"<font color='{'#0E9F8E' if passed else '#E4572E'}'><b>{'PASS' if passed else 'FAIL'}</b></font>", cell),
-            Paragraph(_clean(_friendly_rule(rule.get("rule"))), cell),
+            Paragraph(f"<font color='{color_hex}'><b>{label}</b></font>", cell),
+            Paragraph(_clean(rule.get("description") or _friendly_rule(rule.get("rule")))
+                      + (f"<br/><font size='8' color='#5B6C75'>{_clean(rule.get('why'))}</font>" if rule.get("why") else "")
+                      + (f"<br/><font size='8' color='#5B6C75'>Missing: {_clean(', '.join(rule.get('missing_fields') or []))}</font>"
+                         if rule.get("missing_fields") else ""), cell),
             Paragraph(_clean(BASIS.get(rule.get("basis"), rule.get("basis") or "-")), cell),
             Paragraph(_clean(cited or "-"), cell),
         ])

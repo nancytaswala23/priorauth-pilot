@@ -1,0 +1,15 @@
+# Blind "not covered" questions, set 2.
+# Written by: <FILL IN - who wrote them, e.g. "a friend outside the project, without seeing the policies">
+# Saved BEFORE building or tuning the LLM answerability check. Never used for tuning.
+# Checked against all 8 synthetic policies: none of them answers these questions.
+not_covered:
+  - {question: "If my insurance only covers part of the cost of a back MRI, how can I find out what the remaining balance will be?", procedure_code: "72148", payer: SampleCommercial, topic: cost}
+  - {question: "Can I appeal a denial for a knee replacement if my doctor believes delaying surgery could make my condition worse?", procedure_code: "27447", payer: SampleCommercial, topic: appeal}
+  - {question: "Does my insurance require me to visit an in-network specialist before getting a neck MRI?", procedure_code: "72141", payer: SampleCommercial, topic: network}
+  - {question: "If I cancel my scheduled MRI appointment, will I need to go through the insurance approval process again?", procedure_code: "72148", payer: SampleCommercial, topic: scheduling}
+  - {question: "Can insurance cover a second opinion from another orthopedic surgeon before approving knee replacement surgery?", procedure_code: "27447", payer: SampleCommercial, topic: second opinion}
+  - {question: "What happens if my insurance authorization expires before I can get my back pain injection?", procedure_code: "62323", payer: SampleCommercial, topic: authorization validity}
+  - {question: "Will I be charged a cancellation fee if my sleep study is postponed because of an insurance issue?", procedure_code: "95810", payer: SampleCommercial, topic: fees}
+  - {question: "If I have two insurance plans, can the secondary insurance cover the amount my primary insurance doesn't pay for a CPAP machine?", procedure_code: "E0601", payer: SampleCommercial, topic: coordination of benefits}
+  - {question: "Can I request an expedited insurance review if waiting for approval for a brain MRI could delay my treatment?", procedure_code: "70553", payer: SampleCommercial, topic: expedited review}
+  - {question: "If my employer changes insurance providers, will my previously approved knee surgery still be covered?", procedure_code: "27447", payer: SampleCommercial, topic: plan change}

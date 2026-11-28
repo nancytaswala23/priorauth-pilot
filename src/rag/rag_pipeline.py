@@ -41,8 +41,10 @@ so run it once with internet before presenting.
 
 import argparse
 import json
+import os
 import re
 import sys
+import time
 from pathlib import Path
 
 import numpy as np
@@ -901,6 +903,97 @@ def cmd_eval_abstain(args):
             print(f"  [{kind}] score={s if s is None else round(s, 2)}  {q}")
 
 
+# ----------------------------------------------------------- not covered (LLM check)
+BLIND_V2_PATH = REPO_ROOT / "config" / "blind_not_covered_v2.yaml"
+
+
+def llm_answerable(question, hits):
+    """Ask the configured LLM whether the retrieved policy text directly answers the question.
+    The prompt is deliberately generic (no topic lists), so it is not tuned to any test set."""
+    from letter import _call_llm, _load_dotenv
+    _load_dotenv()
+    provider = os.environ.get("LLM_PROVIDER", "none").lower()
+    if provider not in ("groq", "gemini", "ollama"):
+        raise RuntimeError("no LLM provider configured (set LLM_PROVIDER in .env)")
+    context = "\n\n".join(f"[{h.get('section', '')}] {h.get('text', '')}" for h in hits)
+    prompt = ("You check whether insurance policy text answers a question. Use ONLY the policy text below. "
+              "answerable is true only if the text directly states the answer to the question. "
+              "If the text is related but does not state the answer, answerable is false. "
+              'Return JSON: {"answerable": true or false, "reason": "one short sentence"}.\n\n'
+              f"QUESTION: {question}\n\nPOLICY TEXT:\n{context}")
+    _, out = _call_llm(provider, prompt)
+    value = out.get("answerable")
+    if isinstance(value, str):
+        value = value.strip().lower() == "true"
+    return bool(value), str(out.get("reason", ""))[:200]
+
+
+def _llm_judge_set(retriever, items, should_answer, pause):
+    """items: list of (question, payer, procedure_code). Returns (n_correct, mistakes)."""
+    correct, mistakes = 0, []
+    for q, payer, code in items:
+        hits = retriever.search(q, payer, str(code), k=3)
+        try:
+            ans, why = llm_answerable(q, hits)
+        except Exception as e:
+            mistakes.append(("error", q, f"{type(e).__name__}: {str(e)[:80]}"))
+            continue
+        if ans == should_answer:
+            correct += 1
+        else:
+            mistakes.append(("should answer, abstained" if should_answer else "should abstain, answered", q, why))
+        time.sleep(pause)
+    return correct, mistakes
+
+
+def _print_llm_block(lines, title, n_correct, n_total, mistakes, verb):
+    lines.append(f"{title:<46} {n_correct}/{n_total} {verb} ({n_correct / max(n_total, 1):.0%})")
+    for kind, q, why in mistakes:
+        lines.append(f"    [{kind}] {q}\n        reason: {why}")
+
+
+def cmd_calibrate_abstain_llm(args):
+    """Sanity-check the LLM check on the CALIBRATION set only (22 own covered + 10 own not covered)."""
+    r = _abstain_retriever()
+    with open(ABSTAIN_CALIBRATION_PATH, encoding="utf-8") as f:
+        unc = yaml.safe_load(f)["not_covered"]
+    cov_items = [(q, payer, code) for _, q, payer, code, _ in EVAL_SET]
+    unc_items = [(u["question"], u["payer"], u["procedure_code"]) for u in unc]
+    lines = ["LLM answerability check: CALIBRATION set (for checking the prompt works; not a test result)", ""]
+    c1, m1 = _llm_judge_set(r, cov_items, True, args.sleep)
+    _print_llm_block(lines, "Covered questions answered:", c1, len(cov_items), m1, "answered")
+    c2, m2 = _llm_judge_set(r, unc_items, False, args.sleep)
+    _print_llm_block(lines, "Not-covered questions abstained:", c2, len(unc_items), m2, "abstained")
+    print("\n".join(lines))
+
+
+def cmd_eval_abstain_llm(args):
+    """Evaluate the LLM check ONCE: blind covered (39), blind not covered v1 (11, seen before), v2 (10, new)."""
+    r = _abstain_retriever()
+    with open(BLIND_EVAL_PATH, encoding="utf-8") as f:
+        blind = yaml.safe_load(f)
+    with open(BLIND_V2_PATH, encoding="utf-8") as f:
+        v2 = yaml.safe_load(f)["not_covered"]
+    cov = [(q["question"], q.get("payer"), q["procedure_code"]) for q in blind.get("questions") or []]
+    v1 = [(u["question"], u.get("payer"), u["procedure_code"]) for u in blind.get("not_covered") or [] if u.get("procedure_code")]
+    v2i = [(u["question"], u.get("payer"), u["procedure_code"]) for u in v2]
+
+    lines = ["LLM answerability check: BLIND evaluation (prompt fixed before this run)", ""]
+    c, m = _llm_judge_set(r, cov, True, args.sleep)
+    _print_llm_block(lines, "Blind covered questions answered:", c, len(cov), m, "answered")
+    c1, m1 = _llm_judge_set(r, v1, False, args.sleep)
+    _print_llm_block(lines, "Not covered, set 1 (seen before) abstained:", c1, len(v1), m1, "abstained")
+    c2, m2 = _llm_judge_set(r, v2i, False, args.sleep)
+    _print_llm_block(lines, "Not covered, set 2 (new, fair test) abstained:", c2, len(v2i), m2, "abstained")
+    lines += ["", "Compare: reranker threshold flagged 1/11 of set 1 (analysis/abstain_eval.txt)."]
+    text = "\n".join(lines)
+    print(text)
+    out = REPO_ROOT / "analysis" / "abstain_llm_eval.txt"
+    out.parent.mkdir(exist_ok=True)
+    out.write_text(text + "\n", encoding="utf-8")
+    print(f"\nSaved to {out}")
+
+
 # -------------------------------------------------------------------- main
 
 def main():
@@ -946,6 +1039,10 @@ def main():
 
     sub.add_parser("calibrate-abstain", help="choose the 'not covered by policy' threshold on the calibration set")
     sub.add_parser("eval-abstain", help="evaluate the 'not covered by policy' answer once on the blind set")
+    for name, helptext in (("calibrate-abstain-llm", "sanity-check the LLM 'not covered' check on the calibration set"),
+                           ("eval-abstain-llm", "evaluate the LLM 'not covered' check once on the blind sets")):
+        sp = sub.add_parser(name, help=helptext)
+        sp.add_argument("--sleep", type=float, default=2.0, help="seconds between LLM calls (free-tier limits)")
 
     args = parser.parse_args()
     {"build": cmd_build, "query": cmd_query, "demo": cmd_demo,
@@ -954,7 +1051,9 @@ def main():
      "export-metadata": cmd_export_metadata,
      "check-data": cmd_check_data,
      "calibrate-abstain": cmd_calibrate_abstain,
-     "eval-abstain": cmd_eval_abstain}[args.command](args)
+     "eval-abstain": cmd_eval_abstain,
+     "calibrate-abstain-llm": cmd_calibrate_abstain_llm,
+     "eval-abstain-llm": cmd_eval_abstain_llm}[args.command](args)
 
 
 if __name__ == "__main__":

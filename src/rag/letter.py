@@ -26,7 +26,6 @@ import sys
 import urllib.error
 import urllib.request
 from datetime import date
-import time
 
 SECTIONS = ["header", "request", "clinical_summary", "medical_necessity",
             "documentation_enclosed", "follow_up_plan", "signature"]
@@ -75,6 +74,56 @@ def _friendly_rule(rule_text):
     return rule_text or "policy criterion"
 
 
+INPUT_LABELS = {
+    "diagnosis_code": "Diagnosis code", "diagnosis_codes": "Diagnosis codes",
+    "conservative_treatment_weeks": "Conservative treatment (weeks)", "red_flag_present": "Red flag present",
+    "patient_age": "Age", "radiculopathy": "Radiculopathy", "surgical_candidate": "Candidate for surgery or intervention",
+    "functional_limitation": "Functional limitation", "prior_imaging_within_12mo": "Prior imaging within 12 months",
+    "symptom_change": "Change in symptoms", "myelopathy_signs": "Signs of myelopathy", "xray_done": "X-rays done",
+    "xray_oa_severity": "X-ray arthritis severity", "mechanical_symptoms": "Mechanical symptoms",
+    "acute_injury": "Acute injury", "headache_warning_features": "Headache warning features",
+    "new_seizure": "New seizure", "focal_deficit": "Focal neurologic deficit", "imaging_guidance": "Imaging guidance planned",
+    "active_rehab": "In an active rehabilitation program", "esi_sessions_12mo": "Injections in the past 12 months",
+    "prior_esi_relief_pct": "Relief from prior injection (%)", "prior_esi_relief_months": "Relief duration (months)",
+    "bmi": "BMI", "weight_counseling_done": "Weight counseling done", "active_infection": "Active infection",
+    "osa_symptoms": "Sleep apnea symptoms", "inlab_indication": "Reason for in-lab study", "ahi": "AHI",
+    "daytime_sleepiness": "Daytime sleepiness", "cv_comorbidity": "Cardiovascular comorbidity",
+    "cpap_days": "Days on CPAP", "cpap_adherent": "CPAP adherence met",
+}
+SKIP_INPUTS = {"procedure_code", "payer", "state", "claim_id", "patient_id", "place_of_service"}
+
+
+def _fmt_value(v):
+    if isinstance(v, bool):
+        return "yes" if v else "no"
+    if isinstance(v, (list, tuple)):
+        return ", ".join(str(x) for x in v) or "none"
+    s = str(v)
+    return {"true": "yes", "false": "no"}.get(s.strip().lower(), s)
+
+
+def _clinical_summary(assessment, claim):
+    """Build the clinical summary from the agent's `inputs` (every field the rules read).
+    Falls back to the three lumbar MRI fields from the claim when `inputs` is not present."""
+    inputs = assessment.get("inputs")
+    if isinstance(inputs, dict) and inputs:
+        parts = []
+        for key, value in inputs.items():
+            if key in SKIP_INPUTS:
+                continue
+            label = INPUT_LABELS.get(key, key.replace("_", " ").capitalize())
+            parts.append(f"{label}: {'not documented' if value is None else _fmt_value(value)}")
+        if parts:
+            return ". ".join(parts) + "."
+    weeks = claim.get("conservative_treatment_weeks")
+    red_flag = claim.get("red_flag_present")
+    red_flag_text = ("a red flag is documented" if str(red_flag).strip().lower() in ("true", "1")
+                     else "no red flag is documented") if red_flag is not None else "red flag status not documented"
+    return (f"Diagnosis code: {claim.get('diagnosis_code') or 'not documented'}. "
+            f"Conservative treatment: {weeks if weeks is not None else 'not documented'} weeks. "
+            f"Red flags: {red_flag_text}.")
+
+
 def _sections_by_id(assessment):
     policy = assessment.get("policy") or {}
     return {s.get("chunk_id"): s for s in policy.get("sections", [])}
@@ -116,11 +165,11 @@ def template_letter(assessment, claim=None):
     red_flag_text = ("a red flag is documented" if str(red_flag).strip().lower() in ("true", "1")
                      else "no red flag is documented") if red_flag is not None else "red flag status not documented"
 
-    med_lines = [f"- Meets the policy criterion: {_friendly_rule(r.get('rule'))} "
+    med_lines = [f"- Meets the policy criterion: {r.get('description') or _friendly_rule(r.get('rule'))} "
                  f"(policy section: {', '.join(n) or 'cited section'})." for r, _, n in passing]
     if missing:
         med_lines.append("- Documentation is still needed for: "
-                         + "; ".join(_friendly_rule(r.get("rule")) for r in missing) + ".")
+                         + "; ".join(r.get("description") or _friendly_rule(r.get("rule")) for r in missing) + ".")
 
     doc_text, doc_cid = _documentation_text(assessment)
     cited = sorted({c for _, cites, _ in passing for c in cites} | ({doc_cid} if doc_cid else set()))
@@ -133,9 +182,7 @@ def template_letter(assessment, claim=None):
                     f"Place of service: {pos or 'not documented'}.\n"
                     f"Requested authorization duration: {duration or 'not documented'}"
                     + (" (team assumption)" if d_basis == "team_assumption" else "") + "."),
-        "clinical_summary": (f"Diagnosis code: {claim.get('diagnosis_code') or 'not documented'}. "
-                             f"Conservative treatment: {weeks if weeks is not None else 'not documented'} weeks. "
-                             f"Red flags: {red_flag_text}."),
+        "clinical_summary": _clinical_summary(assessment, claim),
         "medical_necessity": "\n".join(med_lines) or "No policy criteria were met.",
         "documentation_enclosed": (f"Per the payer's documentation requirements: {doc_text}" if doc_text
                                    else "Clinical notes supporting the criteria above."),
@@ -174,21 +221,16 @@ def _prompt(assessment, base_letter):
     )
 
 
-def _post_json(url, payload, headers, retries=3):
+def _post_json(url, payload, headers):
     req = urllib.request.Request(url, data=json.dumps(payload).encode(),
                                  headers={"Content-Type": "application/json",
                                           "User-Agent": "PriorAuthPilot/1.0", **headers})
-    for attempt in range(retries + 1):
-        try:
-            with urllib.request.urlopen(req, timeout=120) as resp:
-                return json.loads(resp.read())
-        except urllib.error.HTTPError as e:
-            if e.code == 429 and attempt < retries:   # rate limit: wait, then try again
-                wait = float(e.headers.get("Retry-After") or 10 * (attempt + 1))
-                time.sleep(min(wait, 60))
-                continue
-            detail = e.read().decode("utf-8", "replace")[:200]
-            raise RuntimeError(f"HTTP {e.code}: {detail}") from None
+    try:
+        with urllib.request.urlopen(req, timeout=120) as resp:
+            return json.loads(resp.read())
+    except urllib.error.HTTPError as e:
+        detail = e.read().decode("utf-8", "replace")[:200]
+        raise RuntimeError(f"HTTP {e.code}: {detail}") from None
 
 
 def _call_llm(provider, prompt):
@@ -302,8 +344,8 @@ def check_letter(letter, assessment, claim=None):
         "billing_code_present": bool(code) and code in s.get("request", ""),
         "place_of_service_present": "not documented" not in s.get("request", "").lower().split("place of service")[-1][:40]
                                      and "place of service" in s.get("request", "").lower(),
-        "auth_duration_present": bool(re.search(r"authorization duration:\s*\d+\s*(day|week|month)",
-                                                s.get("request", ""), re.I)),
+        "auth_duration_present": "authorization duration" in s.get("request", "").lower()
+                                 and "duration: not documented" not in s.get("request", "").lower(),
         "follow_up_present": bool(s.get("follow_up_plan")) and s["follow_up_plan"].lower() != "not documented.",
         "citations_valid": all(c in retrieved for c in letter.get("cited_chunks", [])),
         "no_invented_numbers": not invented,

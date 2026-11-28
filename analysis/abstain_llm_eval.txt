@@ -1,0 +1,33 @@
+LLM answerability check: BLIND evaluation (prompt fixed before this run)
+
+Blind covered questions answered:              26/39 answered (67%)
+    [should answer, abstained] Will my insurance cover a back MRI if I've had back pain for the last two months?
+        reason: The policy lists criteria but does not directly state coverage for a two‑month back pain case.
+    [should answer, abstained] Do I need to try physical therapy before my insurance pays for a knee MRI?
+        reason: Policy requires conservative treatment but does not explicitly state physical therapy must be tried.
+    [should answer, abstained] Can I get a brain MRI if I've been having frequent headaches?
+        reason: The policy does not directly answer whether frequent headaches alone qualify for a brain MRI.
+    [should answer, abstained] Does my insurance cover a neck MRI if my neck pain keeps coming back?
+        reason: The text does not directly state coverage for recurring neck pain without meeting the listed medical necessity criteria.
+    [should answer, abstained] Would a normal knee X-ray affect approval for a knee MRI?
+        reason: The policy does not explicitly state that a normal X-ray affects MRI approval.
+    [should answer, abstained] If a patient has already tried medication and physical therapy, is that enough to support authorization for a back pain injection?
+        reason: The policy lists documentation requirements but does not state that prior medication and physical therapy alone are sufficient for authorization.
+    [should answer, abstained] Do we need to send physical therapy notes along with the neck MRI request?
+        reason: The policy does not mention sending physical therapy notes with the MRI request.
+    [should answer, abstained] What information is required when requesting authorization for a knee replacement?
+        reason: The text only specifies timing, not the required information for the request.
+    [should answer, abstained] My mom's knee pain is getting worse, and the doctor mentioned knee replacement. Does insurance cover the entire surgery?
+        reason: The policy text does not state whether insurance covers the entire surgery.
+    [should answer, abstained] My family member has been having headaches for weeks. Would insurance cover a brain MRI?
+        reason: The policy lists criteria but does not directly state coverage for generic weeks-long headaches
+    [should answer, abstained] My partner has neck pain that sometimes spreads into the arms. Would a neck MRI be covered?
+        reason: Policy requires 6 weeks of treatment before coverage, which isn’t specified in the question
+    [should answer, abstained] Would a knee MRI be covered if the patient has knee pain but no documented injury?
+        reason: The policy does not directly state coverage for knee pain without a documented injury.
+    [should answer, abstained] What documentation is needed to establish medical necessity for knee replacement surgery?
+        reason: The text lists criteria but does not explicitly state the documentation required to prove medical necessity.
+Not covered, set 1 (seen before) abstained:    11/11 abstained (100%)
+Not covered, set 2 (new, fair test) abstained: 10/10 abstained (100%)
+
+Compare: reranker threshold flagged 1/11 of set 1 (analysis/abstain_eval.txt).
