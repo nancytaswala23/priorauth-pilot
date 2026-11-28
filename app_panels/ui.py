@@ -94,6 +94,17 @@ def pill(passed):
     return "<span class='pa-pill-pass'>PASS</span>" if passed else "<span class='pa-pill-fail'>FAIL</span>"
 
 
+def result_pill(result):
+    """PASS / FAIL / MISSING pill for a rule result."""
+    r = str(result or "").upper()
+    if r == "PASS":
+        return "<span class='pa-pill-pass'>PASS</span>"
+    if r == "MISSING":
+        return ("<span style='display:inline-block;background:#FDF0DC;color:#C7801A;padding:3px 12px;"
+                "border-radius:999px;font-size:0.8rem;font-weight:700'>MISSING</span>")
+    return "<span class='pa-pill-fail'>FAIL</span>"
+
+
 def section_title(icon, title, subtitle=""):
     st.markdown(f"""
 <div class="pa-section">
