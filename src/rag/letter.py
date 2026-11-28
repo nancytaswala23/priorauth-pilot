@@ -296,8 +296,8 @@ def check_letter(letter, assessment, claim=None):
         "billing_code_present": bool(code) and code in s.get("request", ""),
         "place_of_service_present": "not documented" not in s.get("request", "").lower().split("place of service")[-1][:40]
                                      and "place of service" in s.get("request", "").lower(),
-        "auth_duration_present": "authorization duration" in s.get("request", "").lower()
-                                 and "duration: not documented" not in s.get("request", "").lower(),
+        "auth_duration_present": bool(re.search(r"authorization duration:\s*\d+\s*(day|week|month)",
+                                                s.get("request", ""), re.I)),
         "follow_up_present": bool(s.get("follow_up_plan")) and s["follow_up_plan"].lower() != "not documented.",
         "citations_valid": all(c in retrieved for c in letter.get("cited_chunks", [])),
         "no_invented_numbers": not invented,
