@@ -45,20 +45,33 @@ def rule(res, rid):
 
 
 con = get_connection()
-R1, R2, R3 = "r1_conservative_or_red_flag", "r2_radiculopathy_dx_or_red_flag", "r3_adult_age"
+R1, R2, R3 = "lumbar_r1", "lumbar_med_r2", "age_18"
 out = {}
 
 print("\n== John, C10001 (SampleCommercial, CA, 72149, 3 weeks, no red flag)")
 j = out["john"] = ev.evaluate_claim("C10001", con=con)
 check("decision DOES_NOT_MEET_CRITERIA", j["decision"] == ev.DOES_NOT_MEET)
 check("Rule 1 FAIL", rule(j, R1)["result"] == "FAIL")
-check("routed to human_review", j["routing"] == "human_review")
+check("routed to HUMAN_REVIEW", j["routing"] == "HUMAN_REVIEW")
 check("commercial claim has no radiculopathy rule", rule(j, R2) is None)
 check("Rule 1 cites commercial medical_necessity_criteria",
       rule(j, R1)["cites_chunk"] == ["commercial_lumbar_mri::medical_necessity_criteria"])
 check("age rule labeled team_assumption, no citation",
       rule(j, R3)["basis"] == "team_assumption" and rule(j, R3)["cites_chunk"] == [])
 check("policy attached is commercial_lumbar_mri", j["policy"]["policy_id"] == "commercial_lumbar_mri")
+check("admin: authorization duration is '60 days', labeled team_assumption (the letter checks need a number + unit)",
+      j["admin"]["auth_duration"] == {"value": "60 days", "basis": "team_assumption"})
+check("admin: follow-up plan is the Day 1 text, labeled team_assumption",
+      j["admin"]["follow_up_plan"]["value"] == "Review results with the patient and update the treatment plan"
+      and j["admin"]["follow_up_plan"]["basis"] == "team_assumption")
+check("admin: place_of_service is present as a key (empty until Nancy adds the column)", "place_of_service" in j["admin"])
+check("every rule carries a plain-language description and the values it saw",
+      all(r["description"] and r["observed"] for r in j["rules"]))
+check("the failed rule explains itself", rule(j, R1)["why"].startswith("3 weeks of conservative treatment"))
+check("inputs include the four standard fields",
+      {"patient_age", "diagnosis_codes", "conservative_treatment_weeks", "red_flag_present"} <= set(j["inputs"]))
+check("the commercial surgery-candidate rule is listed as 'waiting for data' (switched off until Nancy's backfill)",
+      any("waiting for data" in n["item"] for n in j["not_evaluated"]))
 check("72149 assumption is listed as a team assumption",
       any("72149" in n["item"] and n["basis"] == "team_assumption" for n in j["not_evaluated"]))
 
@@ -66,7 +79,7 @@ print("\n== Red-flag exception, commercial (C10286: 72148, 3 weeks, red flag)")
 rf = out["red_flag_commercial"] = ev.evaluate_claim("C10286", con=con)
 check("Rule 1 PASS via red-flag exception",
       rule(rf, R1)["result"] == "PASS" and rule(rf, R1)["via"] == "red_flag_exception")
-check("decision MEETS_CRITERIA, ready_to_submit", rf["decision"] == ev.MEETS and rf["routing"] == "ready_to_submit")
+check("decision MEETS_CRITERIA, READY_TO_SUBMIT", rf["decision"] == ev.MEETS and rf["routing"] == "READY_TO_SUBMIT")
 
 print("\n== Commercial, 72148, passes on weeks (C10006, 12 weeks)")
 cm = out["commercial"] = ev.evaluate_claim("C10006", con=con)
@@ -79,7 +92,7 @@ mj = out["medicare_john"] = ev.evaluate_claim("C10203", con=con)
 check("Medicare LCD, region JK", mj["policy"]["policy_id"] == "medicare_lcd_lumbar_mri"
       and mj["policy"]["jurisdiction"] == "JK")
 check("Rule 1 FAIL, Rule 2 PASS", rule(mj, R1)["result"] == "FAIL" and rule(mj, R2)["result"] == "PASS")
-check("DOES_NOT_MEET_CRITERIA -> human_review", mj["decision"] == ev.DOES_NOT_MEET and mj["routing"] == "human_review")
+check("DOES_NOT_MEET_CRITERIA -> HUMAN_REVIEW", mj["decision"] == ev.DOES_NOT_MEET and mj["routing"] == "HUMAN_REVIEW")
 
 print("\n== Diagnosis history (C10009: P1002, claim dx M53.0, earlier claims have a radiculopathy code)")
 h = out["history"] = ev.evaluate_claim("C10009", con=con)
@@ -102,23 +115,30 @@ case = {"claim_id": "TEST-NOPOLICY", "patient_id": "PX", "procedure_code": "7214
         "conservative_treatment_weeks": 8, "red_flag_present": False}
 np_ = out["no_policy"] = ev.evaluate_case(case, retrieve("72148", "Medicare", "CA"))
 check("policy found = false", np_["policy"]["found"] is False)
-check("routed to human_review, no rules run", np_["routing"] == "human_review" and np_["rules"] == [])
-check("reason says it is not 'no requirements'", "does not mean" in np_["decision_reason"])
+check("NOT_ASSESSED, routed to HUMAN_REVIEW, no rules run",
+      np_["decision"] == ev.NOT_ASSESSED and np_["routing"] == "HUMAN_REVIEW" and np_["rules"] == [])
+check("reason says a missing policy is not 'no requirements'", "never read as 'no requirements'" in np_["decision_reason"])
 ov = out["office_visit"] = ev.evaluate_claim("C10000", con=con)
-check("office visit 99214 -> human_review, cannot assess", ov["routing"] == "human_review" and ov["rules"] == [])
+check("office visit 99214 -> NOT_ASSESSED, 'may not require prior authorization'",
+      ov["decision"] == ev.NOT_ASSESSED and ov["routing"] == "NOT_ASSESSED" and ov["rules"] == []
+      and "may not require prior authorization" in ov["decision_reason"])
+check("an office visit never gets a letter (NOT_ASSESSED is not in the draft list)", ov["decision"] not in ("MEETS_CRITERIA", "NEEDS_DOCS"))
 
 print("\n== Missing data and the team-assumption rule (synthetic cases)")
 base = dict(case, state="MA", claim_id="T1")
 pol = retrieve("72148", "Medicare", "MA")
 miss = ev.evaluate_case(dict(base, conservative_treatment_weeks=None), pol)
-check("missing weeks -> NEEDS_DOCS + request_documentation",
-      miss["decision"] == ev.NEEDS_DOCS and miss["routing"] == "request_documentation")
+check("missing weeks -> NEEDS_DOCS + REQUEST_DOCUMENTATION",
+      miss["decision"] == ev.NEEDS_DOCS and miss["routing"] == "REQUEST_DOCUMENTATION")
 young = ev.evaluate_case(dict(base, patient_age=16), pol)
-check("fails ONLY the age assumption -> human_review, not DOES_NOT_MEET",
-      young["decision"] != ev.DOES_NOT_MEET and young["routing"] == "human_review")
+check("fails ONLY the age assumption -> HUMAN_REVIEW, not DOES_NOT_MEET",
+      young["decision"] != ev.DOES_NOT_MEET and young["routing"] == "HUMAN_REVIEW")
 check("age rule shown as FAIL with team_assumption basis",
       rule(young, R3)["result"] == "FAIL" and rule(young, R3)["basis"] == "team_assumption")
-check("claim not found handled", ev.evaluate_claim("C99999", con=con)["routing"] == "human_review")
+check("claim not found handled", ev.evaluate_claim("C99999", con=con)["routing"] == "HUMAN_REVIEW")
+check("a missing field is named in plain language in the reason", "conservative treatment (weeks)" in miss["decision_reason"])
+check("the missing rule lists its missing fields", rule(miss, R1)["result"] == "MISSING"
+      and rule(miss, R1)["missing_fields"] == ["conservative_treatment_weeks"])
 
 print("\n== Whole dataset: every claim runs, wording and citations hold")
 ids = [r[0] for r in con.execute("SELECT claim_id FROM claims ORDER BY claim_id").fetchall()]
@@ -136,6 +156,10 @@ for cid in ids:
     if r["warnings"]:
         bad_cites.append(cid)
 check(f"all {len(ids)} claims evaluated without error", not errors and len(ids) == 313)
+check("today's data: 127 meet, 72 do not meet, 114 office visits not assessed (changes once Nancy's data lands)",
+      tally.get(("MEETS_CRITERIA", "READY_TO_SUBMIT")) == 127
+      and tally.get(("DOES_NOT_MEET_CRITERIA", "HUMAN_REVIEW")) == 72
+      and tally.get(("NOT_ASSESSED", "NOT_ASSESSED")) == 114)
 check("no 'approved/denied' wording in anything the agent writes", not bad_words)
 check("every cited chunk appears in the retrieved policy (all claims)", not bad_cites)
 for k, v in sorted(tally.items()):

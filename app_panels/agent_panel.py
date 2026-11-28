@@ -16,6 +16,7 @@ ROUTING_TEXT = {
     "ready_to_submit": "Ready to submit to the insurer. The insurer makes the final decision.",
     "request_documentation": "Request the missing information from the provider, then re-run.",
     "human_review": "Routed to a human reviewer before anything is submitted.",
+    "not_assessed": "Nothing to assess against: this procedure may not require prior authorization.",
 }
 BASIS_TEXT = {
     "policy": "policy",
@@ -34,11 +35,11 @@ def render_agent_panel(result: dict) -> None:
 
     decision = result.get("decision") or "UNKNOWN"
     reason = result.get("decision_reason", "")
-    box = {"MEETS_CRITERIA": st.success, "NEEDS_DOCS": st.warning}.get(decision, st.error)
+    box = {"MEETS_CRITERIA": st.success, "NEEDS_DOCS": st.warning, "NOT_ASSESSED": st.info}.get(decision, st.error)
     box(f"**{decision}**\n\n{reason}")
 
     routing = result.get("routing") or "unknown"
-    st.markdown(f"**Routing:** `{routing}` — {ROUTING_TEXT.get(routing, '')}")
+    st.markdown(f"**Routing:** `{routing}` — {ROUTING_TEXT.get(str(routing).lower(), '')}")
 
     rules = result.get("rules", [])
     st.markdown("#### Rules")

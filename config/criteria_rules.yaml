@@ -1,49 +1,86 @@
-# Deterministic criteria rules, evaluated against a case + its retrieved
-# policy during Step 3 (Evaluate Criteria) of the agent loop.
-# See docs/mcp_design.md for where this fits in the overall flow.
+# Deterministic criteria rules, evaluated against a case + its retrieved policy
+# (Step 3 of the agent loop). See docs/mcp_design.md for where this fits.
 #
-# "source" names which real table(s) the check reads from, in Nancy's live
-# Snowflake star schema (confirmed with her directly, not assumed):
-# fact table PA_CLAIMS, dimensions DIM_PATIENTS / DIM_PROCEDURES /
-# DIM_DIAGNOSES / DIM_POLICIES / DIM_DECISIONS. "source" is a list on any
-# rule that genuinely reads from more than one table, not a single string
-# forced to cover both.
+# HOW A RULE WORKS
+#   id            short stable name (used in tests, the labeled test set and reports)
+#   applies_to    which payers the rule applies to
+#   procedure_codes  (optional) only these codes, e.g. in-lab sleep studies only
+#   when          (optional) the rule only applies if this is true (e.g. CPAP after day 90)
+#   active        (optional) false = written but switched off until its data exists
+#   rule          the expression that is actually evaluated, with three-valued logic:
+#                 a field that is NULL ("not documented") makes the rule MISSING, not FAIL,
+#                 unless the answer is already decided (true OR NULL is true)
+#   basis         policy | policy_with_code_translation | team_assumption
+#   <payer>_cites_chunk   exact chunk IDs the rule comes from, per payer. The key name must
+#                 END with "cites_chunk": `verify-citations` collects every such key.
+#   description   plain-language rule text shown in the app, PDF and letter
+#   fail_text     plain-language reason when it fails ({field} is filled from the claim)
+#   severity      critical (policy rule) | high (team assumption)
 #
-# "cites_chunk" names the exact policy chunk_id (from
-# Yashasvi's src/rag/rag_pipeline.py) that justifies this rule -- her own
-# chunk_id format (policy_id::section_slug) is built specifically so rules
-# here can cite it directly, rather than a loose section-name string. Note:
-# section headings differ per payer (see config/chunking_strategy.yaml) --
-# there is no universal shared heading set, which is exactly why citing the
-# full chunk_id matters more than citing a bare section name.
+# The age rule (patient_age >= 18) is a TEAM ASSUMPTION for every procedure. It is written
+# once and reused for every group with a YAML alias (*age_rule).
 #
-# PER-PAYER RULES (updated Nov 6, after Yashasvi confirmed the policy text):
-# the two payers do NOT share identical logic, so each rule now says which
-# payers it applies to and cites chunks per payer:
-#   applies_to:                  [Medicare, SampleCommercial]  (payer scope)
-#   medicare_cites_chunk:        chunks in medicare_lcd_lumbar_mri
-#   samplecommercial_cites_chunk: chunks in commercial_lumbar_mri
-# Key names END with "cites_chunk" on purpose: `verify-citations` collects
-# every such key. (A nested dict would show as FAIL there.) At run time,
-# evaluate_claim() also checks that every cited chunk really appears in
-# retrieve_policy()'s output for that claim.
+# Policy criteria we cannot check because the data has no such field are listed per payer in
+# <payer>_not_evaluated; evaluate_claim() shows them instead of silently ignoring them.
 #
-# The radiculopathy rule is Medicare-only: the commercial policy says "with or
-# without radiculopathy", so applying it would wrongly fail commercial claims.
-#
-# "severity" controls how a failed rule affects the decision step:
-#   critical -> blocks approval outright (routes to NEEDS_DOCS or DENIED)
-#   high     -> lowers confidence / may still trigger a documentation request
+# Field types and plain-language labels for every field a rule can read are under `fields`.
+# Names follow the Day 1 decisions document, section 2.2.
+
+fields:
+  conservative_treatment_weeks: {type: int,    label: "conservative treatment (weeks)"}
+  red_flag_present:             {type: bool,   label: "red flag"}
+  patient_age:                  {type: int,    label: "age"}
+  diagnosis_codes:              {type: list,   label: "diagnosis history"}
+  place_of_service:             {type: str,    label: "place of service"}
+  radiculopathy:                {type: bool,   label: "radiculopathy"}
+  surgical_candidate:           {type: bool,   label: "candidate for surgery or injection"}
+  functional_limitation:        {type: bool,   label: "functional limitation"}
+  prior_imaging_within_12mo:    {type: bool,   label: "imaging in the last 12 months"}
+  symptom_change:               {type: bool,   label: "change in symptoms"}
+  myelopathy_signs:             {type: bool,   label: "signs of myelopathy"}
+  xray_done:                    {type: bool,   label: "weight-bearing X-ray done"}
+  xray_oa_severity:             {type: str,    label: "X-ray arthritis severity"}
+  mechanical_symptoms:          {type: bool,   label: "mechanical symptoms"}
+  acute_injury:                 {type: bool,   label: "acute injury"}
+  headache_warning_features:    {type: bool,   label: "headache warning features"}
+  new_seizure:                  {type: bool,   label: "new seizure"}
+  focal_deficit:                {type: bool,   label: "new focal neurologic deficit"}
+  imaging_guidance:             {type: bool,   label: "imaging guidance planned"}
+  active_rehab:                 {type: bool,   label: "active treatment program"}
+  esi_sessions_12mo:            {type: int,    label: "epidural injections in the last 12 months"}
+  prior_esi_relief_pct:         {type: int,    label: "pain relief from the last injection (%)"}
+  prior_esi_relief_months:      {type: number, label: "duration of that relief (months)"}
+  bmi:                          {type: number, label: "BMI"}
+  weight_counseling_done:       {type: bool,   label: "weight counseling done"}
+  active_infection:             {type: bool,   label: "active infection"}
+  osa_symptoms:                 {type: bool,   label: "sleep apnea symptoms"}
+  inlab_indication:             {type: bool,   label: "indication for an in-lab study"}
+  ahi:                          {type: number, label: "AHI"}
+  daytime_sleepiness:           {type: bool,   label: "daytime sleepiness"}
+  cv_comorbidity:               {type: bool,   label: "heart or blood-pressure condition"}
+  cpap_days:                    {type: int,    label: "days on CPAP"}
+  cpap_adherent:                {type: bool,   label: "CPAP adherence"}
 
 procedures:
+
+  # ------------------------------------------------------------------ lumbar MRI
   lumbar_mri:
+    name: "Lumbar spine MRI"
+    procedure_codes: ["72148", "72149", "72158"]
+    # 72149 / 72158 follow the same criteria as 72148, but the policy text says nothing
+    # about contrast, so that is a TEAM ASSUMPTION (evaluate_claim() labels it as one).
+    assumed_codes: ["72149", "72158"]
+    procedure_code_assumption: "72149 and 72158 are treated like 72148; the policy text does not mention contrast"
+    admin:
+      auth_duration: "60 days"
+      follow_up_plan: "Review results with the patient and update the treatment plan"
     rules:
-      - id: "r1_conservative_or_red_flag"
+      - id: "lumbar_r1"
         applies_to: ["Medicare", "SampleCommercial"]
         rule: "conservative_treatment_weeks >= 6 or red_flag_present"
         source:
-          - "PA_CLAIMS"  # conservative_treatment_weeks: derived from claim_date here, minus treatment_start_date -- see computation note below
-          - "DIM_DIAGNOSES"  # red_flag_present: derived from diagnosis_code here, per Nancy -- NOT a PA_CLAIMS fact
+          - "PA_CLAIMS"
+          - "DIM_DIAGNOSES"
         basis: "policy"
         medicare_cites_chunk:
           - "medicare_lcd_lumbar_mri::coverage_indications_limitations_and_or_medical_necessity"  # base 6-week requirement
@@ -53,164 +90,304 @@ procedures:
           # item 2 INSIDE medical_necessity_criteria (confirmed by Yashasvi).
           - "commercial_lumbar_mri::medical_necessity_criteria"
         cites_chunk_confirmed_by: >
-          Base clause confirmed via Yashasvi's eval set (exact match).
-          Exception clause confirmed by reading the real policy text directly
-          (data/raw/policies/medicare_lcd_lumbar_mri_SYNTHETIC.txt) -- the
-          Red Flag Conditions section explicitly allows imaging without
-          completing 6 weeks of conservative treatment when cauda equina
-          syndrome, progressive/severe neurologic deficit, spinal infection,
-          malignancy, or a post-trauma fracture is suspected. Without this
-          exception, a cauda equina patient at 2 weeks would incorrectly
-          fail this rule.
+          Base clause confirmed via Yashasvi's eval set (exact match). Exception clause confirmed by
+          reading the policy text: the Red Flag Conditions section explicitly allows imaging without
+          completing 6 weeks of conservative treatment when cauda equina syndrome, progressive or severe
+          neurologic deficit, spinal infection, malignancy, or a post-trauma fracture is suspected.
         severity: "critical"
-        description: >
-          Patient must have at least 6 weeks of documented conservative
-          treatment, UNLESS a red-flag condition (e.g. new bladder/bowel
-          dysfunction, saddle numbness, suspected infection, malignancy, or
-          fracture) is present, which allows immediate imaging
-        # COMPUTATION, confirmed by Nancy (neither field is a raw column):
-        #   conservative_treatment_weeks = (claim_date - treatment_start_date) in weeks.
-        #     claim_date lives in PA_CLAIMS. treatment_start_date does NOT exist in
-        #     any table yet -- there is no treatment history table. Real gap, not
-        #     yet solved. For Saturday's demo, this value is hardcoded in test
-        #     data (simulated_claims_lookup), standing in for this computation.
-        #   red_flag_present = diagnosis_code (DIM_DIAGNOSES, via PA_CLAIMS FK) is
-        #     in a red-flag code list (cauda equina, progressive neurologic
-        #     deficit, spinal infection, malignancy, fracture). The exact ICD-10
-        #     codes for each of those 5 conditions have NOT been verified yet --
-        #     same kind of check the M54.16/M54.17/M51.16 codes below went
-        #     through, just not done for this field yet. Also hardcoded in test
-        #     data for Saturday's demo.
+        description: "At least 6 weeks of conservative treatment, or a red flag"
+        fail_text: "{conservative_treatment_weeks} weeks of conservative treatment (policy needs 6 or more) and no red flag"
+        notes: >
+          Patient must have at least 6 weeks of documented conservative treatment, UNLESS a red-flag
+          condition (e.g. new bladder/bowel dysfunction, saddle numbness, suspected infection,
+          malignancy, or fracture) is present, which allows immediate imaging. In the demo data both
+          fields are SYNTHETIC values (weeks are random 2-12; red_flag_present is assigned per patient
+          and is not derived from any diagnosis code).
 
-      - id: "r2_radiculopathy_dx_or_red_flag"
+      # Commercial lumbar MRI: the policy requires a candidate for surgery or interventional treatment
+      # (pathway 1) unless a red flag is present (pathway 2). Together with lumbar_r1 this equals
+      # pathways 1 and 2. SWITCHED OFF until Nancy adds surgical_candidate for the existing
+      # commercial lumbar claims; with active: true and no data, every such claim would become MISSING.
+      - id: "lumbar_r2"
+        applies_to: ["SampleCommercial"]
+        active: false  # TURN ON (true) once surgical_candidate exists in CLAIM_CLINICAL for these claims
+        inactive_note: "rule written; waiting for data"
+        rule: "surgical_candidate or red_flag_present"
+        basis: "policy"
+        samplecommercial_cites_chunk:
+          - "commercial_lumbar_mri::medical_necessity_criteria"
+        severity: "critical"
+        description: "A candidate for surgery or interventional treatment, or a red flag"
+        fail_text: "not documented as a candidate for surgery or interventional treatment, and no red flag"
+
+      - id: "lumbar_med_r2"
         applies_to: ["Medicare"]  # NOT commercial: its policy says "with or without radiculopathy"
         rule: "any(code in diagnosis_codes for code in ['M54.16', 'M54.17', 'M51.16']) or red_flag_present"
-        source: "DIM_DIAGNOSES"  # BOTH halves of this rule trace here: diagnosis_codes directly, AND red_flag_present (also derived from diagnosis_code, per Nancy) -- not PA_CLAIMS
-        basis: "policy_with_code_translation"  # policy says "radiculopathy" in plain language; we translated that into 3 real ICD-10 codes -- verify-citations now shows this as NOTE, not WARN
+        source: "DIM_DIAGNOSES"
+        basis: "policy_with_code_translation"  # policy says "radiculopathy" in words; we mapped it to 3 ICD-10 codes
         medicare_cites_chunk:
-          - "medicare_lcd_lumbar_mri::coverage_indications_limitations_and_or_medical_necessity"  # base radiculopathy requirement
-          - "medicare_lcd_lumbar_mri::red_flag_conditions"  # exception: red flags don't require a confirmed diagnosis code yet
+          - "medicare_lcd_lumbar_mri::coverage_indications_limitations_and_or_medical_necessity"
+          - "medicare_lcd_lumbar_mri::red_flag_conditions"
         cites_chunk_confirmed_by: >
-          Base clause confirmed by reading the real policy text directly
-          (data/raw/policies/medicare_lcd_lumbar_mri_SYNTHETIC.txt) --
-          REPLACES the old "imaging_finding in ['disc_herniation', 'stenosis']"
-          rule, which matched nothing in the real policy. The policy text
-          requires "radiculopathy (pain, numbness, or weakness radiating into
-          the leg)" without naming one specific code, so this rule accepts
-          the 3 clinically correct ICD-10-CM codes a physician might actually
-          use: M54.16 (radiculopathy, lumbar region, cause unspecified),
-          M54.17 (radiculopathy, lumbosacral region -- a real sibling code,
-          used when involvement extends to the L5-S1 junction), and M51.16
-          (radiculopathy specifically caused by a disc disorder). Verified
-          via ICD-10-CM coding references, not assumed.
-          FIXED (caught by Yashasvi's verify-citations tool): this rule
-          previously required M54.16 with no exception, which meant a
-          red-flag patient (e.g. suspected malignancy with back pain, no
-          radiculopathy diagnosis confirmed yet) would fail here even though
-          Rule 1's red-flag exception correctly passed them -- contradicting
-          the policy's own intent that red flags justify immediate imaging
-          without waiting on other findings. Exception clause cites the same
-          Red Flag Conditions section as Rule 1.
-          Also fixes "source: OBSERVATIONS", which pointed at a table that
-          never existed. UPDATED per Nancy's confirmed real schema: diagnosis
-          code lives in DIM_DIAGNOSES (a separate dimension, joined via
-          foreign key), not embedded in the claim row. red_flag_present is
-          ALSO derived from diagnosis_code (not a PA_CLAIMS fact), so both
-          halves of this rule trace to the same table -- source simplifies
-          to a single "DIM_DIAGNOSES" value, not a list.
+          The policy requires "radiculopathy (pain, numbness, or weakness radiating into the leg)" without
+          naming one code, so this rule accepts the 3 clinically correct ICD-10-CM codes: M54.16
+          (radiculopathy, lumbar region), M54.17 (lumbosacral region) and M51.16 (radiculopathy caused by a
+          disc disorder). Verified against ICD-10-CM coding references, not assumed. The red-flag exception
+          cites the same Red Flag Conditions section as lumbar_r1.
         severity: "critical"
-        description: >
-          Patient must have a documented radiculopathy diagnosis (M54.16,
-          M54.17, or M51.16), UNLESS a red-flag condition is present, in
-          which case imaging is justified without waiting on a confirmed
-          diagnosis code
+        description: "Qualifying diagnosis (radiculopathy), or a red flag"
+        fail_text: "no radiculopathy diagnosis (M54.16, M54.17 or M51.16) in the patient's history and no red flag"
 
-      - id: "r3_adult_age"
+      - &age_rule
+        id: "age_18"
         applies_to: ["Medicare", "SampleCommercial"]
         rule: "patient_age >= 18"
-        source: "DIM_PATIENTS"  # confirmed by Nancy: real dimension table name, not "PATIENTS"
-        basis: "team_assumption"  # NOT derived from any real policy text -- see cites_chunk_confirmed_by
+        source: "DIM_PATIENTS"
+        basis: "team_assumption"  # NOT derived from any policy text
         cites_chunk: null
         cites_chunk_confirmed_by: >
-          CONFIRMED ABSENT, not just unfound: none of the 8 real synthetic
-          policies (Medicare or commercial) mention a patient age requirement
-          anywhere -- flagged by Yashasvi's verify-citations tool. This rule
-          originated from the old generic Aetna-style template, not from any
-          real policy text. Kept as a project scope assumption (this system
-          is being demonstrated for adult patients), explicitly labeled as
-          team-added rather than policy-derived, rather than presented as if
-          a real payer requires it. Team decision needed: keep as a labeled
-          scope assumption, or remove entirely.
+          None of the synthetic policies states a patient age requirement in an indexed section (the sleep
+          apnea policy mentions adults only in its preamble). Kept as a project scope assumption, labeled
+          as team-added rather than presented as a payer requirement.
         severity: "high"
-        description: "Patient must be 18 or older -- a team scope assumption for this demo, not a requirement from any real policy text"
+        # The Day 1 decisions keep this rule on every procedure. To make it optional, set `active: false`
+        # on this one rule: every group reuses it, so one line switches it off everywhere.
+        inactive_note: "switched off by the team; not a policy requirement"
+        description: "Patient is 18 or older"
+        fail_text: "patient is {patient_age}, under the team's age-18 scope assumption"
 
-    # Which procedure codes these rules cover. 72149 / 72158 follow the same
-    # criteria as 72148 -- but the policy text says nothing about contrast, so
-    # that is a TEAM ASSUMPTION (evaluate_claim() labels it as one).
-    procedure_codes: ["72148", "72149", "72158"]
-    procedure_code_assumption: "72149 and 72158 are treated like 72148; the policy text does not mention contrast"
-
-    # Policy criteria we cannot check because the data has no such field.
-    # evaluate_claim() lists these in its output instead of silently ignoring them.
     medicare_not_evaluated:
       - "Imaging expected to change treatment (policy requires it; no data field)"
     samplecommercial_not_evaluated:
-      - "Candidate for surgery or interventional treatment (needed for the 6-week pathway; no data field)"
       - "Conservative treatment within the past 6 months (no treatment dates in the data)"
       - "Pre-operative planning for a scheduled lumbar surgery (separate pathway; no data field)"
-
+      - "Imaging in the emergency department or during an inpatient stay needs no separate precertification under this policy (the care setting is not used by the rules)"
+    samplecommercial_fail_note: "Not checked (no data): pre-operative planning, a separate pathway in this policy."
     decision_logic: "ALL_RULES_MUST_PASS"
-    approval_threshold: 0.95
 
-# =============================================================================
-# OPEN ITEMS (from Yashasvi's review of Nancy's real data, not yet resolved)
-# =============================================================================
-#
-# 1. conservative_treatment_weeks and red_flag_present do not exist anywhere
-#    in Nancy's real data yet (Yashasvi checked directly). test_integration.py
-#    and the john_*_test.py scripts only pass because they use hardcoded
-#    test patients, not real queried data -- this is already known and
-#    intentional for Saturday's demo, but it means these rules genuinely
-#    CANNOT run against real data yet. Yashasvi has asked Nancy to add both
-#    columns. Once added, re-check whether the "derived/computed" framing
-#    above still applies, or whether they become real, directly-queryable
-#    columns instead.
-#
-# 2. diagnosis_codes (plural, a list) vs. Nancy's real diagnosis_code
-#    (singular, one per claim row) -- a patient's full diagnosis history has
-#    to be collected across their claim rows into a list before this rule
-#    can run. NOT YET ASSIGNED: open question for the team on whether this
-#    aggregation belongs in Nancy's dbt layer (most natural fit, since it's
-#    a data transformation) or elsewhere. Needs a decision, not yet decided.
-#
-# 3. (Yashasvi's blind-test finding) Search is weakest on "what documents are
-#    needed" questions. Since each rule's cites_chunk already identifies the
-#    exact documentation-requirements chunk for THIS procedure's Medicare
-#    policy, a documentation check should fetch that chunk_id directly
-#    rather than semantically searching for it -- search should be reserved
-#    for genuinely free-text questions. Not yet implemented (no evaluator
-#    exists yet to wire this into) -- see docs/mcp_design.md.
-#
-# 4. (Yashasvi's suggestion) Right now, decision_logic treats a failed
-#    "policy" rule and a failed "team_assumption" rule identically -- both
-#    produce DOES_NOT_MEET_CRITERIA. Since a team_assumption isn't backed by
-#    any real payer requirement, failing ONLY that kind of rule arguably
-#    shouldn't carry the same weight as failing a real policy rule -- it
-#    could route to human review instead. NOT YET IMPLEMENTED: this is a
-#    real behavior change to decision_logic, and shouldn't be made silently
-#    this close to presenting. Needs explicit team sign-off first.
+  # ------------------------------------------------------------------ cervical MRI
+  cervical_mri:
+    name: "Cervical spine MRI"
+    procedure_codes: ["72141"]
+    admin:
+      auth_duration: "60 days"
+      follow_up_plan: "Review results with the patient and update the treatment plan"
+    rules:
+      - id: "cervical_r1"
+        applies_to: ["SampleCommercial"]
+        rule: "(radiculopathy and conservative_treatment_weeks >= 6 and surgical_candidate) or myelopathy_signs or red_flag_present"
+        basis: "policy_with_code_translation"  # the red flag stands in for the infection / malignancy / trauma pathways
+        samplecommercial_cites_chunk: ["commercial_cervical_mri::medical_necessity_criteria"]
+        severity: "critical"
+        description: "Radiculopathy with 6+ weeks of treatment and a surgery or injection candidate, or signs of myelopathy, or a red flag"
+        fail_text: "none of the pathways apply: radiculopathy with 6+ weeks of treatment ({conservative_treatment_weeks} weeks) and a surgery or injection candidate, signs of myelopathy, or a red flag"
+      - id: "cervical_r2"
+        applies_to: ["SampleCommercial"]
+        rule: "not (prior_imaging_within_12mo and not symptom_change)"
+        basis: "policy"
+        samplecommercial_cites_chunk: ["commercial_cervical_mri::not_medically_necessary"]
+        severity: "critical"
+        description: "Not a repeat scan within 12 months without a change in symptoms"
+        fail_text: "repeat cervical MRI within 12 months without a change in symptoms"
+      - *age_rule
+    samplecommercial_not_evaluated:
+      - "Urgent requests for suspected spinal cord compression can be phoned in and are reviewed within 72 hours (a process path; the data has no urgency field)"
+      - "Pre-operative planning for scheduled cervical surgery (separate pathway; no data field)"
+      - "Suspected infection, malignancy, inflammatory disease, or trauma with neurologic findings (the red-flag field stands in for these)"
+    samplecommercial_fail_note: "Not checked (no data): pre-operative planning, a separate pathway in this policy."
+    decision_logic: "ALL_RULES_MUST_PASS"
 
-# =============================================================================
-# STATUS UPDATE (Nov 6) -- what changed since the open items above were written
-# =============================================================================
-# 1. conservative_treatment_weeks and red_flag_present now exist as columns in
-#    the demo DuckDB claims table. They are SYNTHETIC values (weeks are random
-#    2-12; red_flag_present is not derived from diagnosis_code). The red-flag
-#    ICD-10 code list is therefore still unverified and NOT used.
-# 2. diagnosis_codes aggregation is now done in evaluate_claim(): all of the
-#    patient's diagnosis codes on claims dated on or before this claim's
-#    date_of_service (later claims are not used).
-# 3. Per-payer rules + citations: done (see header). Items 3 and 4 above are
-#    still open: documentation-by-chunk-id is not wired in beyond returning the
-#    chunk id; a failed team_assumption-only rule now routes to human review
-#    (plan step 3) with decision NEEDS_DOCS -- confirm with the team.
+  # ------------------------------------------------------------------ knee MRI
+  knee_mri:
+    name: "Knee MRI"
+    procedure_codes: ["73721"]
+    admin:
+      auth_duration: "60 days"
+      follow_up_plan: "Review results with the patient and update the treatment plan"
+    rules:
+      - id: "knee_r1"
+        applies_to: ["SampleCommercial"]
+        rule: "xray_done or acute_injury"
+        basis: "policy"
+        samplecommercial_cites_chunk: ["commercial_knee_mri::precertification_requirements"]
+        severity: "critical"
+        description: "Weight-bearing X-rays done first (not required when an acute injury is suspected)"
+        fail_text: "no weight-bearing X-ray on file and no suspected acute injury"
+      - id: "knee_r2"
+        applies_to: ["SampleCommercial"]
+        rule: "mechanical_symptoms or (conservative_treatment_weeks >= 4 and xray_oa_severity in ['none', 'mild']) or red_flag_present"
+        basis: "policy_with_code_translation"  # "X-rays that do not explain the symptoms" is modeled as none/mild arthritis
+        samplecommercial_cites_chunk:
+          - "commercial_knee_mri::medical_necessity_criteria"
+          - "commercial_knee_mri::not_medically_necessary"
+        severity: "critical"
+        description: "Mechanical symptoms, or 4+ weeks of treatment with X-rays that do not explain the pain, or a red flag"
+        fail_text: "no mechanical symptoms or red flag, and {conservative_treatment_weeks} weeks of treatment with {xray_oa_severity} arthritis on X-ray does not support the request"
+        notes: >
+          Interpretation to confirm: the policy says MRI is not necessary when moderate or severe arthritis
+          already explains the symptoms. This rule lets mechanical symptoms pass regardless of X-ray severity.
+      - *age_rule
+    samplecommercial_not_evaluated:
+      - "Whether the result will guide a surgical decision (policy wording; no data field)"
+      - "Suspected osteonecrosis, occult fracture, infection or tumor (the red-flag field stands in for these)"
+    decision_logic: "ALL_RULES_MUST_PASS"
+
+  # ------------------------------------------------------------------ brain MRI
+  brain_mri:
+    name: "Brain MRI"
+    procedure_codes: ["70551", "70553"]
+    admin:
+      auth_duration: "60 days"
+      follow_up_plan: "Review results with the patient and update the treatment plan"
+    rules:
+      - id: "brain_r1"
+        applies_to: ["SampleCommercial"]
+        rule: "headache_warning_features or new_seizure or focal_deficit or red_flag_present"
+        basis: "policy_with_code_translation"  # the red flag stands in for the other listed pathways
+        samplecommercial_cites_chunk: ["commercial_brain_mri::medical_necessity_criteria"]
+        severity: "critical"
+        description: "A headache warning feature, a new seizure, a new focal deficit, or a red flag"
+        fail_text: "no headache warning feature, new seizure, new focal deficit or red flag"
+      - *age_rule
+    samplecommercial_not_evaluated:
+      - "Imaging ordered from the emergency department for suspected stroke or acute neurologic change needs no precertification under this policy (no data field)"
+      - "Demyelinating disease, tumor monitoring or pre-operative planning (separate pathways; no data field)"
+    decision_logic: "ALL_RULES_MUST_PASS"
+
+  # ------------------------------------------------------------------ lumbar ESI
+  lumbar_esi:
+    name: "Lumbar epidural steroid injection"
+    procedure_codes: ["62323", "64483"]
+    admin:
+      auth_duration: "90 days"
+      follow_up_plan: "Reassess pain and function 2-4 weeks after the injection"
+    rules:
+      - id: "esi_r1"
+        applies_to: ["SampleCommercial"]
+        rule: "radiculopathy"
+        basis: "policy"
+        samplecommercial_cites_chunk: ["commercial_lumbar_esi::medical_necessity_criteria"]
+        severity: "critical"
+        description: "Radicular pain (radiculopathy)"
+        fail_text: "no radicular pain (radiculopathy) documented"
+      - id: "esi_r2"
+        applies_to: ["SampleCommercial"]
+        rule: "conservative_treatment_weeks >= 4 and functional_limitation and imaging_guidance and active_rehab"
+        basis: "policy"
+        samplecommercial_cites_chunk: ["commercial_lumbar_esi::medical_necessity_criteria"]
+        severity: "critical"
+        description: "4+ weeks of treatment, with functional limitation, imaging guidance and an active treatment program"
+        fail_text: "needs 4+ weeks of treatment ({conservative_treatment_weeks} weeks), functional limitation, imaging guidance and an active treatment program"
+      - id: "esi_r3"
+        applies_to: ["SampleCommercial"]
+        rule: "esi_sessions_12mo == 0 or (prior_esi_relief_pct >= 50 and prior_esi_relief_months >= 3 and esi_sessions_12mo < 4)"
+        basis: "policy"
+        samplecommercial_cites_chunk: ["commercial_lumbar_esi::medical_necessity_criteria"]
+        severity: "critical"
+        description: "A first injection, or a repeat after 50%+ relief lasting 3+ months and fewer than 4 sessions in 12 months"
+        fail_text: "a repeat injection needs 50%+ relief lasting 3+ months and fewer than 4 sessions in 12 months ({esi_sessions_12mo} sessions, {prior_esi_relief_pct}% relief for {prior_esi_relief_months} months)"
+      - *age_rule
+    samplecommercial_not_evaluated:
+      - "Imaging or exam findings that match the affected nerve root (no data field)"
+      - "The limit of 4 sessions applies per spinal region; the data counts sessions overall"
+    decision_logic: "ALL_RULES_MUST_PASS"
+
+  # ------------------------------------------------------------------ total knee arthroplasty
+  total_knee_arthroplasty:
+    name: "Total knee arthroplasty"
+    procedure_codes: ["27447"]
+    admin:
+      auth_duration: "90 days"
+      follow_up_plan: "Post-operative review and physical therapy plan"
+    rules:
+      - id: "tka_r1"
+        applies_to: ["SampleCommercial"]
+        rule: "xray_oa_severity == 'severe'"
+        basis: "policy_with_code_translation"  # "advanced arthritis" is modeled as severe on X-ray
+        samplecommercial_cites_chunk: ["commercial_total_knee_arthroplasty::medical_necessity_criteria"]
+        severity: "critical"
+        description: "Weight-bearing X-rays show severe (end-stage) arthritis"
+        fail_text: "X-rays show {xray_oa_severity} arthritis, not severe"
+      - id: "tka_r2"
+        applies_to: ["SampleCommercial"]
+        # The policy says "at least 3 months". 3 months is about 13 weeks, so the threshold is 13
+        # (the Day 1 proposal said 12; CONFIRM with the team). Change the number here if they prefer 12.
+        rule: "conservative_treatment_weeks >= 13 and functional_limitation and (bmi < 35 or weight_counseling_done)"
+        basis: "policy_with_code_translation"  # 3 months is translated into weeks
+        samplecommercial_cites_chunk: ["commercial_total_knee_arthroplasty::medical_necessity_criteria"]
+        severity: "critical"
+        description: "3+ months of treatment with functional limitation, and weight counseling if BMI is 35 or higher"
+        fail_text: "needs 3+ months of treatment ({conservative_treatment_weeks} weeks), functional limitation, and weight counseling if BMI is 35 or higher (BMI {bmi})"
+      - id: "tka_r3"
+        applies_to: ["SampleCommercial"]
+        rule: "not active_infection"
+        basis: "policy"
+        samplecommercial_cites_chunk: ["commercial_total_knee_arthroplasty::medical_necessity_criteria"]
+        severity: "critical"
+        description: "No active infection"
+        fail_text: "an active infection is documented"
+      - *age_rule
+    samplecommercial_not_evaluated:
+      - "Other qualifying X-ray findings (avascular necrosis, post-traumatic arthritis); only severe arthritis is modeled"
+      - "Uncontrolled medical conditions that make surgery unsafe (no data field)"
+    decision_logic: "ALL_RULES_MUST_PASS"
+
+  # ------------------------------------------------------------------ sleep testing
+  sleep_testing:
+    name: "Sleep apnea testing"
+    procedure_codes: ["95806", "G0399", "95810", "95811"]
+    admin:
+      auth_duration: "60 days"
+      follow_up_plan: "Review results; start therapy if indicated"
+    rules:
+      - id: "sleep_r1"
+        applies_to: ["SampleCommercial"]
+        rule: "osa_symptoms"
+        basis: "policy_with_code_translation"  # "symptoms beyond snoring alone" is one yes/no field
+        samplecommercial_cites_chunk:
+          - "commercial_sleep_apnea::medical_necessity_criteria"
+          - "commercial_sleep_apnea::not_medically_necessary"
+        severity: "critical"
+        description: "Symptoms of sleep apnea beyond snoring alone"
+        fail_text: "no sleep apnea symptoms documented beyond snoring alone"
+      - id: "sleep_r2"
+        applies_to: ["SampleCommercial"]
+        procedure_codes: ["95810", "95811"]  # attended in-lab studies only
+        rule: "inlab_indication"
+        basis: "policy"
+        samplecommercial_cites_chunk: ["commercial_sleep_apnea::medical_necessity_criteria"]
+        severity: "critical"
+        description: "An indication for an attended in-lab study"
+        fail_text: "no indication for an attended in-lab study documented"
+      - *age_rule
+    samplecommercial_not_evaluated:
+      - "Repeat testing without a change in symptoms, weight, or treatment (no data field)"
+    decision_logic: "ALL_RULES_MUST_PASS"
+
+  # ------------------------------------------------------------------ CPAP
+  cpap:
+    name: "CPAP device"
+    procedure_codes: ["E0601"]
+    admin:
+      auth_duration: "90 days"
+      follow_up_plan: "Device usage download before day 90 (adherence)"
+    rules:
+      - id: "cpap_r1"
+        applies_to: ["SampleCommercial"]
+        rule: "ahi >= 15 or (ahi >= 5 and (daytime_sleepiness or cv_comorbidity))"
+        basis: "policy_with_code_translation"  # high blood pressure, heart disease and prior stroke are one field
+        samplecommercial_cites_chunk: ["commercial_sleep_apnea::medical_necessity_criteria"]
+        severity: "critical"
+        description: "AHI of 15 or more, or 5 to 14 with sleepiness or a heart or blood-pressure condition"
+        fail_text: "AHI {ahi} does not support CPAP (needs 15 or more, or 5 to 14 with sleepiness or a heart or blood-pressure condition)"
+      - id: "cpap_r2"
+        applies_to: ["SampleCommercial"]
+        when: "cpap_days > 90"  # continued coverage only; not applicable to a first request
+        rule: "cpap_adherent"
+        basis: "policy_with_code_translation"  # "4+ hours on 70% of nights" is one yes/no field
+        samplecommercial_cites_chunk: ["commercial_sleep_apnea::medical_necessity_criteria"]
+        severity: "critical"
+        description: "After 90 days on CPAP, documented adherence (4+ hours on 70% of nights)"
+        fail_text: "CPAP use is past 90 days ({cpap_days} days) without documented adherence"
+      - *age_rule
+    decision_logic: "ALL_RULES_MUST_PASS"

@@ -4,6 +4,7 @@
   "procedure_code": "72149",
   "payer": "SampleCommercial",
   "state": "CA",
+  "rule_group": "lumbar_mri",
   "inputs": {
     "patient_age": 55,
     "diagnosis_codes": [
@@ -13,43 +14,54 @@
       "M53.0"
     ],
     "conservative_treatment_weeks": 3,
-    "red_flag_present": false
+    "red_flag_present": false,
+    "place_of_service": null
   },
   "rules": [
     {
-      "rule_id": "r1_conservative_or_red_flag",
+      "rule_id": "lumbar_r1",
       "rule": "conservative_treatment_weeks >= 6 or red_flag_present",
+      "description": "At least 6 weeks of conservative treatment, or a red flag",
       "basis": "policy",
       "result": "FAIL",
       "via": null,
-      "observed": "3 weeks of conservative treatment; red flag: no",
+      "observed": "conservative treatment (weeks): 3; red flag: no",
+      "missing_fields": [],
+      "why": "3 weeks of conservative treatment (policy needs 6 or more) and no red flag",
       "cites_chunk": [
         "commercial_lumbar_mri::medical_necessity_criteria"
       ],
       "citations_in_policy": true
     },
     {
-      "rule_id": "r3_adult_age",
+      "rule_id": "age_18",
       "rule": "patient_age >= 18",
+      "description": "Patient is 18 or older",
       "basis": "team_assumption",
       "result": "PASS",
       "via": null,
-      "observed": "age 55",
+      "observed": "age: 55",
+      "missing_fields": [],
+      "why": null,
       "cites_chunk": [],
       "citations_in_policy": true
     }
   ],
   "not_evaluated": [
     {
-      "item": "Candidate for surgery or interventional treatment (needed for the 6-week pathway; no data field)",
-      "basis": "team_assumption"
-    },
-    {
       "item": "Conservative treatment within the past 6 months (no treatment dates in the data)",
       "basis": "team_assumption"
     },
     {
       "item": "Pre-operative planning for a scheduled lumbar surgery (separate pathway; no data field)",
+      "basis": "team_assumption"
+    },
+    {
+      "item": "Imaging in the emergency department or during an inpatient stay needs no separate precertification under this policy (the care setting is not used by the rules)",
+      "basis": "team_assumption"
+    },
+    {
+      "item": "A candidate for surgery or interventional treatment, or a red flag (rule written; waiting for data)",
       "basis": "team_assumption"
     },
     {
@@ -60,15 +72,16 @@
   "warnings": [],
   "decision": "DOES_NOT_MEET_CRITERIA",
   "decision_reason": "Does not meet the policy criteria. Rule 1: 3 weeks of conservative treatment (policy needs 6 or more) and no red flag. Not checked (no data): pre-operative planning, a separate pathway in this policy.",
-  "routing": "human_review",
+  "routing": "HUMAN_REVIEW",
   "admin": {
     "billing_code": "72149",
+    "place_of_service": null,
     "auth_duration": {
-      "value": "Set by the insurer; not defined in our policies",
+      "value": "60 days",
       "basis": "team_assumption"
     },
     "follow_up_plan": {
-      "value": "A reviewer examines the failed or unassessable criteria before anything is submitted.",
+      "value": "Review results with the patient and update the treatment plan",
       "basis": "team_assumption"
     },
     "documentation_chunk": "commercial_lumbar_mri::documentation_requirements"
@@ -108,6 +121,8 @@
         "score": null
       }
     ],
+    "answers_question": null,
+    "reason": "found",
     "message": "Main policy sections (direct lookup by chunk ID, no search score)."
   }
 }
