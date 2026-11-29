@@ -108,6 +108,8 @@ def _clinical_summary(assessment, claim):
     inputs = assessment.get("inputs")
     if isinstance(inputs, dict) and inputs:
         parts = []
+        if "diagnosis_code" not in inputs and "diagnosis_codes" not in inputs:
+            parts.append(f"Diagnosis code: {claim.get('diagnosis_code') or 'not documented'}")
         for key, value in inputs.items():
             if key in SKIP_INPUTS:
                 continue

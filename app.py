@@ -2,7 +2,7 @@
 PriorAuthPilot - Streamlit app
 Data (Nancy) -> Policy retrieval (Yashasvi) -> Assessment (Rekha) -> Summary + PDF report.
 
-Synthetic data and policies. The agent assesses; only the insurer approves or denies.
+Synthetic data and policies. The agent assesses; the insurer makes the final decision.
 """
 
 import base64
@@ -21,7 +21,9 @@ for root in (HERE, os.path.dirname(HERE)):
 from src.ui.data_panel import load_duckdb  # noqa: E402
 from rag_pipeline import load_config  # noqa: E402
 from src.rag.retrieve_policy import retrieve_policy  # noqa: E402
-from src.agent.evaluate_claim import evaluate_claim  # noqa: E402
+from src.agent.evaluate_claim import evaluate_claim  # noqa: E402,F401
+from src.agent.agent_graph import run_agent  # noqa: E402
+from src.agent.agent_tools import get_status, submit_request  # noqa: E402
 from app_panels.policy_panel import render_policy_panel, load_search_models  # noqa: E402
 from app_panels.report_pdf import build_assessment_pdf  # noqa: E402
 from src.rag.letter import DRAFT_FOR, letter_to_text, draft_letter  # noqa: E402
@@ -217,7 +219,7 @@ CHECK_LABELS = {
     "billing_code_present": "Billing code", "place_of_service_present": "Place of service",
     "auth_duration_present": "Authorization duration", "follow_up_present": "Follow-up plan",
     "citations_valid": "Citations valid", "no_invented_numbers": "No invented numbers",
-    "no_decision_language": "No approve/deny wording", "assumptions_labeled": "Assumptions labeled",
+    "no_decision_language": "No decision wording", "assumptions_labeled": "Assumptions labeled",
     "policy_sections_cited": "Policy sections cited", "documentation_complete": "Documentation complete",
 }
 
@@ -239,6 +241,8 @@ def progress():
 
 
 def decision_style(ev):
+    if ev.get("review_flags"):   # assessed, but the policy needs clinical judgment (gray zone)
+        return ("Needs a person's judgment", AMBER, "🧑‍⚕️")
     return DECISION_STYLE.get(ev.get("decision"), (ev.get("decision") or "Unknown", GREY, "•"))
 
 
@@ -322,7 +326,7 @@ with tab3:
         if st.button("Run assessment", type="primary", key="evaluate_btn"):
             with st.spinner("Checking the claim against the policy rules..."):
                 try:
-                    st.session_state.evaluation_data = evaluate_claim(st.session_state.claim_id)
+                    st.session_state.evaluation_data = run_agent(st.session_state.claim_id)
                 except Exception as e:
                     st.session_state.evaluation_data = None
                     st.error(f"Could not assess this claim: {e}")
@@ -350,6 +354,16 @@ with tab3:
                 with st.container(border=True):
                     st.markdown(f"{result_pill(rule.get('result'))} &nbsp; <b>Rule {i}: {esc(label)}</b>"
                                 f" &nbsp; {chip(basis)}", unsafe_allow_html=True)
+                    obs = rule.get("observed")
+                    if obs:
+                        seen = (", ".join(f"{k.replace('_', ' ')} = {v}" for k, v in obs.items())
+                                if isinstance(obs, dict) else str(obs))
+                        st.caption(f"What the agent saw: {seen}")
+                    via = rule.get("via") or rule.get("passed_via") or rule.get("exception")
+                    if via:
+                        st.markdown(chip(f"via {via}"), unsafe_allow_html=True)
+                    if rule.get("needs_judgment"):
+                        st.warning(rule.get("judgment_text") or "This rule needs a person's judgment.")
                     if rule.get("why"):
                         st.caption(f"Why: {rule['why']}")
                     if rule.get("missing_fields"):
@@ -366,7 +380,31 @@ with tab3:
                     elif rule.get("basis") == "team_assumption":
                         st.caption("Not stated in any policy.")
 
-            st.caption("This assessment supports staff review. Only the insurer approves or denies.")
+            if ev.get("trace"):
+                with st.expander(f"Time per step ({ev.get('total_ms', 0):.0f} ms in total)"):
+                    st.dataframe([{"Step": x["node"], "Time (ms)": x["ms"], "What happened": x["note"]} for x in ev["trace"]],
+                                 hide_index=True, use_container_width=True)
+
+            # Send to the payer (SIMULATED). A person does this; the agent never submits on its own.
+            if ev.get("decision") in ("MEETS_CRITERIA", "NEEDS_DOCS", "DOES_NOT_MEET_CRITERIA"):
+                st.markdown("#### Send to the payer (simulated)")
+                st.caption("Simulated: no real payer is contacted. The insurer makes the final decision.")
+                sub_key = f"submission::{ev['claim_id']}"
+                who = st.text_input("Your name (a person sends this)", key="submitter_name")
+                if st.button("Submit (simulated)", key="submit_btn", disabled=not who.strip()):
+                    st.session_state[sub_key] = submit_request(ev["claim_id"], ev["decision"], who.strip())
+                sub = st.session_state.get(sub_key)
+                if sub:
+                    if not sub.get("ok"):
+                        st.warning(sub.get("error", "Could not submit."))
+                    else:
+                        status = get_status(sub["tracking_id"])
+                        st.success(f"Submitted (simulated) · tracking id {sub['tracking_id']}")
+                        st.markdown(f"**Simulated response:** {status['response_label']}"
+                                    + (f"  ·  {status['reason_code']}" if status.get("reason_code") else ""))
+                        st.caption(status["message"])
+
+            st.caption("This assessment supports staff review. The insurer makes the final decision.")
             with st.expander("Technical details (JSON)"):
                 st.json(ev)
         else:
@@ -418,14 +456,15 @@ with tab4:
         # Draft letter (only for MEETS_CRITERIA / NEEDS_DOCS, per the Day 1 decision)
         st.markdown("#### Draft letter")
         key = letter_key(ev)
-        letter = st.session_state.get(key)
+        letter = st.session_state.get(key) or ev.get("letter")   # Groq draft if requested, else the agent's template letter
         if ev.get("decision") not in DRAFT_FOR:
-            card("<p style='margin:0'>No letter is drafted when the request does not meet the policy criteria. "
-                 "It goes to staff review first.</p>", title="Draft letter")
+            card("<p style='margin:0'>No letter is drafted. A person reviews this request first.</p>",
+                 title="Draft letter")
         else:
-            if st.button("✍️  Draft letter", key="draft_letter_btn"):
-                with st.spinner("Drafting the letter and running the checks..."):
-                    st.session_state[key] = draft_letter(ev, claim=claim_record(ev["claim_id"]))
+            if st.button("✍️  Rewrite with LLM (uses free-tier tokens)", key="draft_letter_btn"):
+                with st.spinner("Drafting the letter with the LLM and running the checks..."):
+                    st.session_state[key] = draft_letter(ev, claim=claim_record(ev["claim_id"]),
+                                                         provider=os.environ.get("LLM_PROVIDER", "none"))
                 letter = st.session_state[key]
             if letter:
                 checks = letter.get("checks", {})
@@ -443,7 +482,7 @@ with tab4:
                 st.download_button("Download letter (.txt)", data=letter_to_text(letter),
                                    file_name=f"PriorAuth_Letter_{ev.get('claim_id')}.txt", mime="text/plain")
             else:
-                st.caption("Click **Draft letter** to write the request letter and run the 10 checks.")
+                st.caption("Run the assessment to get the template letter and its 10 checks.")
 
         st.markdown("<div style='height:10px'></div>", unsafe_allow_html=True)
         try:
@@ -460,7 +499,7 @@ st.markdown(f"""
 <div style="text-align:center;color:{GREY};font-size:0.85rem;line-height:1.7;border-top:1px solid #DCE7E5;padding-top:16px">
     <b>PriorAuthPilot</b> · Prior authorization assessment assistant<br>
     Synthetic data and policies, for demonstration only. Not for clinical or billing use.<br>
-    Assessments support staff review; only the insurer approves or denies.<br>
+    Assessments support staff review; the insurer makes the final decision.<br>
     © 2026 PriorAuthPilot team ·
     <a href="https://github.com/nancytaswala23/priorauth-pilot" style="color:{TEAL};text-decoration:none">GitHub</a>
 </div>""", unsafe_allow_html=True)
