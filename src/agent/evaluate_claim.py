@@ -44,7 +44,6 @@ NOT_ASSESSED = "NOT_ASSESSED"
 # routing (Step 5 vocabulary). There is deliberately no "auto approve": the agent can only recommend
 # submitting; the insurer decides.
 READY_TO_SUBMIT, REQUEST_DOCS, HUMAN_REVIEW = "READY_TO_SUBMIT", "REQUEST_DOCUMENTATION", "HUMAN_REVIEW"
-ROUTE_NOT_ASSESSED = "NOT_ASSESSED"
 
 
 # ============================================================ config
@@ -234,9 +233,10 @@ def start_result(case, policy, cfg):
         "procedure_code": code, "payer": payer, "state": case.get("state"),
         "rule_group": group_name,
         "inputs": {"patient_age": env["patient_age"], "diagnosis_codes": env["diagnosis_codes"],
+                   "diagnosis_code": case.get("diagnosis_code"),     # THIS claim's own code (diagnosis_codes is the history)
                    "conservative_treatment_weeks": env["conservative_treatment_weeks"],
                    "red_flag_present": env["red_flag_present"], "place_of_service": pos},
-        "rules": [], "not_evaluated": [], "warnings": [],
+        "rules": [], "not_evaluated": [], "warnings": [], "review_flags": [],
         "decision": None, "decision_reason": "", "routing": None,
         "admin": _admin(code, pos, group, policy), "policy": policy,
     }
@@ -252,9 +252,9 @@ def mark_not_assessed(result, policy, group):
         reason = policy.get("reason") or ("not_in_library" if "not in our policy library" in (policy.get("message") or "")
                                           else "no_policy_for_payer_region")
         if reason == "not_in_library":
-            result.update(decision=NOT_ASSESSED, routing=ROUTE_NOT_ASSESSED,
+            result.update(decision=NOT_ASSESSED, routing=HUMAN_REVIEW,
                           decision_reason=f"Not assessed: procedure {code} is not in our policy library, so it may "
-                                          f"not require prior authorization. Check with the payer if unsure.")
+                                          f"not require prior authorization. Routed to a person to confirm.")
         else:
             why = (policy.get("message") or "No policy found.").replace(" Route to human review.", "").strip()
             result.update(decision=NOT_ASSESSED, routing=HUMAN_REVIEW,
@@ -309,6 +309,12 @@ def apply_rules(result, case, policy, cfg, group, env):
         for f in fields:
             if f not in used_fields:
                 used_fields.append(f)
+        # "Gray zone": the rule passes, but this combination depends on clinical judgment, so a person decides.
+        # Only flagged when the condition is documented and true (an empty field never triggers it).
+        judgment_text = None
+        if res == PASS and r.get("review_when") and eval_expr(r["review_when"], env) is True:
+            judgment_text = r.get("review_text") or "this case needs clinical judgment"
+            result["review_flags"].append({"rule_id": r["id"], "text": judgment_text})
         result["rules"].append({
             "rule_id": r["id"], "rule": r["rule"], "description": r.get("description") or r["rule"],
             "basis": r["basis"], "result": res, "via": via,
@@ -316,6 +322,7 @@ def apply_rules(result, case, policy, cfg, group, env):
             "missing_fields": missing,
             "why": render(r["fail_text"], env) if res == FAIL and r.get("fail_text") else None,
             "cites_chunk": cites, "citations_in_policy": not absent,
+            "needs_judgment": judgment_text is not None, "judgment_text": judgment_text,
         })
 
     for f in used_fields:
@@ -369,6 +376,14 @@ def _decide(result, cfg, group, payer):
         asked = "; ".join(f"Rule {i}: {', '.join(_label(cfg, f) for f in r['missing_fields'])}" for i, r in missing)
         text = f"More documentation is needed before this can be assessed. Missing: {asked}."
         decision, routing = NEEDS_DOCS, REQUEST_DOCS
+    elif result["review_flags"]:
+        where = {r["rule_id"]: i for i, r in numbered}
+        text = ("Needs a person's judgment. "
+                + "; ".join(f"Rule {where[f['rule_id']]}: {f['text']}" for f in result["review_flags"])
+                + ". The other checks found no policy failure.")
+        if assume_fail:
+            text += f" A team-assumption rule also failed: {assume_fail[0][1]['why'] or assume_fail[0][1]['description']}."
+        decision, routing = NOT_ASSESSED, HUMAN_REVIEW
     elif assume_fail:
         i, r = assume_fail[0]
         text = (f"No policy criterion failed, but a team-assumption rule did: {r['why'] or r['description']}. "
