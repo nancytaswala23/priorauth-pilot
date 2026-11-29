@@ -158,10 +158,13 @@ procedures:
 
     medicare_not_evaluated:
       - "Imaging expected to change treatment (policy requires it; no data field)"
+      - "Repeat lumbar MRI within 12 months is not covered unless symptoms or neurologic findings changed or surgery is planned (no prior-imaging field for lumbar)"
     samplecommercial_not_evaluated:
       - "Conservative treatment within the past 6 months (no treatment dates in the data)"
       - "Pre-operative planning for a scheduled lumbar surgery (separate pathway; no data field)"
       - "Imaging in the emergency department or during an inpatient stay needs no separate precertification under this policy (the care setting is not used by the rules)"
+      - "Repeat MRI within 12 months is not medically necessary unless symptoms or neurologic findings have changed (no prior-imaging field for lumbar)"
+      - "Imaging whose results would not change management is not medically necessary (policy wording; no data field)"
     samplecommercial_fail_note: "Not checked (no data): pre-operative planning, a separate pathway in this policy."
     decision_logic: "ALL_RULES_MUST_PASS"
 
@@ -223,12 +226,21 @@ procedures:
         severity: "critical"
         description: "Mechanical symptoms, or 4+ weeks of treatment with X-rays that do not explain the pain, or a red flag"
         fail_text: "no mechanical symptoms or red flag, and {conservative_treatment_weeks} weeks of treatment with {xray_oa_severity} arthritis on X-ray does not support the request"
+        # GRAY ZONE (the team's decision, after Yashasvi's review): the policy excludes arthritis "that explains the
+        # symptoms", which is a clinical judgment. Mechanical symptoms plus moderate or severe arthritis are therefore
+        # not decided automatically: they go to a person. Everything else stays automatic. A red flag exempts the case,
+        # because infection / tumor / fracture are separate qualifying criteria. An empty field never triggers this.
+        review_when: "mechanical_symptoms and xray_oa_severity in ['moderate', 'severe'] and not red_flag_present"
+        review_text: "X-rays show arthritis that may explain the symptoms; the policy requires clinical judgment, so a person decides"
         notes: >
-          Interpretation to confirm: the policy says MRI is not necessary when moderate or severe arthritis
-          already explains the symptoms. This rule lets mechanical symptoms pass regardless of X-ray severity.
+          The policy says MRI is not necessary when moderate or severe arthritis "explains the symptoms". That is a
+          judgment, so mechanical symptoms plus moderate or severe arthritis are sent to a person (review_when above)
+          instead of being passed or failed automatically.
       - *age_rule
     samplecommercial_not_evaluated:
       - "Whether the result will guide a surgical decision (policy wording; no data field)"
+      - "Whether arthritis on X-ray explains the symptoms is a clinical judgment: mechanical symptoms with moderate or severe arthritis are sent to a person, not decided automatically (no field for the judgment itself)"
+      - "MRI as a routine step before a planned knee replacement is not necessary (no data field)"
       - "Suspected osteonecrosis, occult fracture, infection or tumor (the red-flag field stands in for these)"
     decision_logic: "ALL_RULES_MUST_PASS"
 
@@ -290,6 +302,7 @@ procedures:
     samplecommercial_not_evaluated:
       - "Imaging or exam findings that match the affected nerve root (no data field)"
       - "The limit of 4 sessions applies per spinal region; the data counts sessions overall"
+      - "Injections scheduled as a fixed series in advance, regardless of the response, are not necessary (no data field)"
     decision_logic: "ALL_RULES_MUST_PASS"
 
   # ------------------------------------------------------------------ total knee arthroplasty

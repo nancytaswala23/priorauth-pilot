@@ -17,6 +17,7 @@
   "rules": [],
   "not_evaluated": [],
   "warnings": [],
+  "review_flags": [],
   "decision": "NOT_ASSESSED",
   "decision_reason": "Not assessed: No Medicare policy for procedure 72148 in region JE. Routed to a human, because a missing policy is never read as 'no requirements'.",
   "routing": "HUMAN_REVIEW",

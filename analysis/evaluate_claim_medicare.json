@@ -30,7 +30,9 @@
         "medicare_lcd_lumbar_mri::coverage_indications_limitations_and_or_medical_necessity",
         "medicare_lcd_lumbar_mri::red_flag_conditions"
       ],
-      "citations_in_policy": true
+      "citations_in_policy": true,
+      "needs_judgment": false,
+      "judgment_text": null
     },
     {
       "rule_id": "lumbar_med_r2",
@@ -46,7 +48,9 @@
         "medicare_lcd_lumbar_mri::coverage_indications_limitations_and_or_medical_necessity",
         "medicare_lcd_lumbar_mri::red_flag_conditions"
       ],
-      "citations_in_policy": true
+      "citations_in_policy": true,
+      "needs_judgment": false,
+      "judgment_text": null
     },
     {
       "rule_id": "age_18",
@@ -59,16 +63,23 @@
       "missing_fields": [],
       "why": null,
       "cites_chunk": [],
-      "citations_in_policy": true
+      "citations_in_policy": true,
+      "needs_judgment": false,
+      "judgment_text": null
     }
   ],
   "not_evaluated": [
     {
       "item": "Imaging expected to change treatment (policy requires it; no data field)",
       "basis": "team_assumption"
+    },
+    {
+      "item": "Repeat lumbar MRI within 12 months is not covered unless symptoms or neurologic findings changed or surgery is planned (no prior-imaging field for lumbar)",
+      "basis": "team_assumption"
     }
   ],
   "warnings": [],
+  "review_flags": [],
   "decision": "DOES_NOT_MEET_CRITERIA",
   "decision_reason": "Does not meet the policy criteria. Rule 1: 3 weeks of conservative treatment (policy needs 6 or more) and no red flag.",
   "routing": "HUMAN_REVIEW",

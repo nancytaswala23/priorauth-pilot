@@ -52,6 +52,7 @@ class PAState(TypedDict, total=False):
     rule_results: list       # [{rule_id, rule, description, basis, result: PASS|FAIL|MISSING, cites_chunk, ...}]
     not_evaluated: list
     warnings: list
+    review_flags: list       # cases a person must judge (the gray zone)
     assessment: dict         # the full assessment dict (what evaluate_claim() returns)
     decision: str
     decision_reason: str
@@ -69,7 +70,7 @@ class PAState(TypedDict, total=False):
 
 
 MIRROR = ("claim_id", "patient_id", "procedure_code", "payer", "state", "rule_group", "inputs", "rules",
-          "not_evaluated", "warnings", "decision", "decision_reason", "routing", "admin", "policy")
+          "not_evaluated", "warnings", "review_flags", "decision", "decision_reason", "routing", "admin", "policy")
 
 
 def _mirror(result):
