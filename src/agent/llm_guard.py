@@ -21,6 +21,14 @@ REPO_ROOT = Path(__file__).resolve().parents[2]
 DEFAULT_CAP = 13
 FREE = {"", "none", "template", "ollama"}          # no API credits involved
 FIELDS = ["timestamp", "claim_id", "provider", "source", "seconds", "note"]
+# letter.py reports a failure to even connect like "groq unavailable (URLError: ...)" or "(... API_KEY not set)".
+# Those requests never reached the provider, so they cost nothing and are NOT counted against the cap.
+NEVER_SENT = ("URLError", "SSLError", "API_KEY not set")
+
+
+def never_sent(letter):
+    note = (letter or {}).get("note") or ""
+    return "unavailable (" in note and any(marker in note for marker in NEVER_SENT)
 
 
 def log_path():
@@ -72,6 +80,8 @@ def guarded_draft(draft_fn, assessment, claim, provider=None, path=None, limit=N
     letter = draft_fn(assessment, claim=claim, provider=provider)
     if letter is None:                                 # no letter for this decision: no call was made
         return None, {"llm_attempted": False, "used": used, "cap": limit, "provider": provider}
+    if never_sent(letter):                             # no key, no network, bad certificate: nothing reached Groq
+        return letter, {"llm_attempted": False, "not_sent": True, "used": used, "cap": limit, "provider": provider}
     _record(path, {"timestamp": datetime.now().isoformat(timespec="seconds"), "claim_id": assessment.get("claim_id"),
                    "provider": provider, "source": letter.get("source"), "seconds": round(time.perf_counter() - t0, 2),
                    "note": (letter.get("note") or "")[:120]})
