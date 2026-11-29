@@ -5,3 +5,6 @@ sentence-transformers
 scikit-learn  # only used by the fallback mode if faiss/sentence-transformers are missing
 streamlit
 duckdb
+
+langgraph
+mcp

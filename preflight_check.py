@@ -239,10 +239,67 @@ def check_agent(con):
             rep("FAIL", label, f"failing: {failing}")
 
 
+# ------------------------------------------------- Rekha: agent graph, tools, MCP servers
+def check_graph(con):
+    head("REKHA - agent graph, tools adapter, MCP servers")
+    try:
+        import agent_graph as ag
+        import agent_tools
+    except Exception as e:  # noqa: BLE001
+        rep("FAIL", "cannot import the agent graph", str(e)[:100])
+        return
+    nodes = lambda st: [x["node"] for x in st["trace"]]  # noqa: E731
+    full = ["ingest", "retrieve_policy", "evaluate_rules", "decide", "draft_letter", "check_letter", "route"]
+    j = ag.run_agent("C10001", con=con, use_langgraph=False)
+    check(j["decision"] == "DOES_NOT_MEET_CRITERIA" and j["routing"] == "HUMAN_REVIEW"
+          and nodes(j) == ["ingest", "retrieve_policy", "evaluate_rules", "decide", "route"] and j["letter"] is None,
+          "graph: John C10001 -> DOES_NOT_MEET_CRITERIA, no letter steps")
+    m = ag.run_agent("C10286", con=con, use_langgraph=False)
+    check(m["decision"] == "MEETS_CRITERIA" and nodes(m) == full and m["letter"]["source"] == "template"
+          and all(x["ms"] >= 0 for x in m["trace"]),
+          f"graph: C10286 -> MEETS_CRITERIA, all 7 steps timed, template letter ({m['total_ms']} ms in total)")
+    failing = {k for k, v in (m["letter_checks"] or {}).items() if v is False} - {"all_passed"}
+    if not failing:
+        rep("PASS", "graph: the letter passes all 10 checks")
+    elif failing == {"place_of_service_present"}:
+        rep("WARN", "graph: the letter passes the 10 checks except place_of_service", "waiting for Nancy's place_of_service column")
+    else:
+        rep("FAIL", "graph: letter checks failing", str(sorted(failing)))
+    o = ag.run_agent("C10000", con=con, use_langgraph=False)
+    check(o["decision"] == "NOT_ASSESSED" and nodes(o) == ["ingest", "retrieve_policy", "route"],
+          "graph: office visit C10000 -> NOT_ASSESSED, straight to route")
+    check(m["llm_info"].get("llm_attempted") is False,
+          "graph: no LLM was asked (the default is the free template, whatever .env says)")
+    if ag.langgraph_available():
+        lg = ag.run_agent("C10286", con=con, use_langgraph=True)
+        check(lg["engine"] == "langgraph" and nodes(lg) == nodes(m) and lg["decision"] == m["decision"] and lg["rules"] == m["rules"],
+              "LangGraph gives the same path and answers as the plain runner")
+    else:
+        rep("WARN", "langgraph is not installed: the graph runs on its identical plain-Python runner",
+            "run: python3 -m pip install langgraph")
+    if agent_tools.mcp_available():
+        rep("PASS", "the mcp package is installed")
+    else:
+        rep("WARN", "the mcp package is not installed: tools are called directly", "run: python3 -m pip install mcp")
+    req = (ROOT / "requirements.txt").read_text(encoding="utf-8").lower()
+    check("langgraph" in req and "mcp" in req, "requirements.txt lists langgraph and mcp", "add the two lines")
+    gi = (ROOT / ".gitignore").read_text(encoding="utf-8")
+    check("llm_usage_log.csv" in gi and "submissions.json" in gi,
+          ".gitignore keeps the LLM usage log and the simulated submissions out of git", "add the two lines")
+    for f in ("policy_server.py",):
+        if (ROOT / "src" / "mcp_servers" / f).exists():
+            rep("PASS", f"MCP server 2 file is present: src/mcp_servers/{f}")
+        else:
+            rep("WARN", f"src/mcp_servers/{f} is not in this checkout", "Yashasvi's MCP server 2; pull main")
+
+
 # --------------------------------------------------- wiring, wording, files
 FILES = ["app.py", "setup_duckdb.py", "add_procedures.py", "src/agent/evaluate_claim.py",
          "src/rag/retrieve_policy.py", "src/ui/data_panel.py", "app_panels/policy_panel.py",
-         "app_panels/agent_panel.py", "config/criteria_rules.yaml", "test_evaluate_claim.py", "test_rules.py"]
+         "config/criteria_rules.yaml", "test_evaluate_claim.py", "test_rules.py", "test_agent_graph.py",
+         "src/agent/agent_graph.py", "src/agent/agent_tools.py", "src/agent/llm_guard.py",
+         "src/mcp_servers/submission_core.py", "src/mcp_servers/submission_server.py",
+         "src/mcp_servers/test_submission_server.py"]
 
 
 def top_level_names(path):
@@ -285,14 +342,18 @@ def check_static():
           "the app shows rule descriptions, MISSING and NOT_ASSESSED (app.py + app_panels/ui.py)")
 
     banned = ["auto-approve", "auto_approve", "automatically approved", "medical director"]
-    for f in ["app.py", "app_panels/agent_panel.py", "app_panels/policy_panel.py", "src/agent/evaluate_claim.py",
+    for f in ["app.py", "app_panels/policy_panel.py", "src/agent/evaluate_claim.py", "src/agent/agent_graph.py",
               "src/ui/data_panel.py"]:
         text = (ROOT / f).read_text(encoding="utf-8").lower()
         bad = [w for w in banned if w in text]
         check(not bad, f"no forbidden wording in {f}", f"found {bad}")
     check("### 📋 decision" not in app.lower() and "evaluation & decision" not in app.lower(),
           "app.py has no 'Decision' headings (should say Assessment)")
-    check("only the insurer approves or denies" in app, "app.py footer says only the insurer approves or denies")
+    ui_text = app + (ROOT / "app_panels" / "report_pdf.py").read_text(encoding="utf-8")
+    banned_ui = re.compile(r"\b(approved?|approves|denied|denies|deny|reject(ed|s)?)\b", re.I)
+    found = sorted({m.group(0).lower() for m in banned_ui.finditer(ui_text)})
+    check(not found, "the app and the PDF never say approved / denied / rejected (a person makes the final decision)",
+          f"found {found} in app.py or app_panels/report_pdf.py; use: 'A person makes the final decision.'")
     for f in ["README.md", "data/DATA_STRUCTURE.txt", "snowflake_schema.md", "app.py"]:
         p = ROOT / f
         if p.exists():
@@ -329,17 +390,32 @@ def check_static():
 # -------------------------------------------------------- run other tools
 def run_tools():
     head("YOUR TEST SUITES AND THE CITATION CHECKER (run as separate programs; 0 Groq calls)")
-    for label, cmd, ok_text in [
+    extra = []
+    try:
+        import agent_tools
+        if agent_tools.mcp_available():           # only when the mcp package is installed
+            extra = [("MCP round trip: servers 2 and 3 over stdio", [sys.executable, "test_agent_graph.py", "--mcp"], "ALL CHECKS PASSED"),
+                     ("MCP round trip: submission server", [sys.executable, "src/mcp_servers/test_submission_server.py", "--mcp"], "ALL CHECKS PASSED")]
+        pol_test = ROOT / "src" / "mcp_servers" / "test_policy_server.py"
+        if pol_test.exists():
+            extra.append(("test_policy_server.py (Yashasvi's MCP server 2, core functions)", [sys.executable, str(pol_test)], ""))
+    except Exception:  # noqa: BLE001
+        pass
+    for label, cmd, ok_text in extra + [
         ("test_evaluate_claim.py", [sys.executable, "test_evaluate_claim.py"], "ALL CHECKS PASSED"),
         ("test_rules.py (all 8 procedure groups, letters)", [sys.executable, "test_rules.py"], "ALL CHECKS PASSED"),
+        ("test_agent_graph.py (graph, credit guard, adapter)", [sys.executable, "test_agent_graph.py"], "ALL CHECKS PASSED"),
+        ("test_submission_server.py (simulated submission)", [sys.executable, "src/mcp_servers/test_submission_server.py"], "ALL CHECKS PASSED"),
         ("verify-citations", [sys.executable, "src/rag/rag_pipeline.py", "verify-citations"], "0 missing"),
     ]:
         try:
             p = subprocess.run(cmd, capture_output=True, text=True, timeout=600,
                                env={**os.environ, "LLM_PROVIDER": "none"})
             out = p.stdout + p.stderr
-            check(p.returncode == 0 and ok_text in out, f"{label} -> '{ok_text}'",
-                  "see output: " + out.strip().splitlines()[-1][:100] if out.strip() else "no output")
+            lines = [l.strip(" |+-") for l in out.strip().splitlines()]
+            hint = " / ".join(l for l in lines if l)[-300:] or "no output"
+            check(p.returncode == 0 and ok_text in out, f"{label}" + (f" -> '{ok_text}'" if ok_text else " (exit code 0)"),
+                  f"end of its output: {hint}")
         except Exception as e:  # noqa: BLE001
             rep("FAIL", label, str(e)[:90])
 
@@ -350,6 +426,7 @@ def main():
     check_data(con, kind)
     check_policy(con)
     check_agent(con)
+    check_graph(con)
     con.close()                      # release the DuckDB file before the next programs open it
     check_static()
     run_tools()
