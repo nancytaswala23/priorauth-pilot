@@ -1,0 +1,32 @@
+============================================================
+LETTER EVALUATION
+============================================================
+Claims assessed: 416   decisions: MEETS_CRITERIA=169, DOES_NOT_MEET_CRITERIA=141, NOT_ASSESSED=74, NEEDS_DOCS=32
+Letters drafted: 16 (MEETS_CRITERIA / NEEDS_DOCS only)
+
+LLM letter accepted (passed all checks): 16/16 (100%)
+LLM letter rejected (failed a check):    0/16 (0%)
+LLM unavailable (key/limit/network):     0/16 (0%)
+
+Check pass rate              final letter    LLM attempt
+  billing_code_present         16/16 (100%)    16/16 (100%)
+  place_of_service_present     16/16 (100%)    16/16 (100%)
+  auth_duration_present        16/16 (100%)    16/16 (100%)
+  follow_up_present            16/16 (100%)    16/16 (100%)
+  citations_valid              16/16 (100%)    16/16 (100%)
+  no_invented_numbers          16/16 (100%)    16/16 (100%)
+  no_decision_language         16/16 (100%)    16/16 (100%)
+  assumptions_labeled          16/16 (100%)    16/16 (100%)
+  policy_sections_cited        16/16 (100%)    16/16 (100%)
+  documentation_complete       16/16 (100%)    16/16 (100%)
+
+All checks passed, by procedure group (final letter)
+  brain MRI          3/3 (100%)
+  cervical MRI       3/3 (100%)
+  knee MRI           3/3 (100%)
+  lumbar ESI         1/1 (100%)
+  lumbar MRI         3/3 (100%)
+  sleep testing      3/3 (100%)
+
+Time per letter:     mean 3.01s  median 2.92s  max 4.47s
+Time per assessment: mean 0.059s  median 0.054s
