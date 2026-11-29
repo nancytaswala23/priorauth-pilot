@@ -299,7 +299,7 @@ FILES = ["app.py", "setup_duckdb.py", "add_procedures.py", "src/agent/evaluate_c
          "config/criteria_rules.yaml", "test_evaluate_claim.py", "test_rules.py", "test_agent_graph.py",
          "src/agent/agent_graph.py", "src/agent/agent_tools.py", "src/agent/llm_guard.py",
          "src/mcp_servers/submission_core.py", "src/mcp_servers/submission_server.py",
-         "src/mcp_servers/test_submission_server.py"]
+         "src/mcp_servers/test_submission_server.py", "src/agent/eval_tools.py", "test_evaluation_tools.py"]
 
 
 def top_level_names(path):
@@ -333,7 +333,7 @@ def check_static():
             missing = [a.name for a in node.names if a.name not in have]
             check(path.exists() and not missing, f"app.py import ok: from {node.module} import {', '.join(a.name for a in node.names)}",
                   f"missing {missing or path}")
-    check("evaluate_claim(" in app, "app.py calls evaluate_claim (the Assessment tab)")
+    check("run_agent(" in app or "evaluate_claim(" in app, "app.py runs the assessment (run_agent, or evaluate_claim)")
     check("How It Works" not in app, "app.py has no 'How It Works' block")
     check(all(n in app for n in ("Nancy", "Yashasvi", "Rekha")), "app.py lists the three team members")
     ui_py = ROOT / "app_panels" / "ui.py"                     # the MISSING pill may live in the shared UI helpers
@@ -354,6 +354,16 @@ def check_static():
     found = sorted({m.group(0).lower() for m in banned_ui.finditer(ui_text)})
     check(not found, "the app and the PDF never say approved / denied / rejected (a person makes the final decision)",
           f"found {found} in app.py or app_panels/report_pdf.py; use: 'A person makes the final decision.'")
+    # The team's decision: the app and the PDF say a PERSON makes the final decision, not "the insurer".
+    insurer_says = re.compile(r"insurer\s+(makes|decides)|only the insurer|the insurer makes", re.I)
+    where = sorted({name for name, txt in (("app.py", app), ("app_panels/report_pdf.py", (ROOT / "app_panels" / "report_pdf.py").read_text(encoding="utf-8")))
+                    if insurer_says.search(txt)})
+    check(not where, "the app and the PDF say 'a person makes the final decision' (not 'the insurer')",
+          f"still says the insurer decides in: {where}. Search: grep -n -i insurer app.py app_panels/report_pdf.py")
+    letter_py = ROOT / "src" / "rag" / "letter.py"
+    if letter_py.exists() and re.search(r"FOOTER\s*=.*insurer", letter_py.read_text(encoding="utf-8")):
+        rep("WARN", "the letter footer still says 'The insurer makes the final decision.'",
+            "the PDF includes the letter, so it would contain both phrases; change src/rag/letter.py FOOTER to match, unless the team decides otherwise")
     for f in ["README.md", "data/DATA_STRUCTURE.txt", "snowflake_schema.md", "app.py"]:
         p = ROOT / f
         if p.exists():
@@ -405,6 +415,7 @@ def run_tools():
         ("test_evaluate_claim.py", [sys.executable, "test_evaluate_claim.py"], "ALL CHECKS PASSED"),
         ("test_rules.py (all 8 procedure groups, letters)", [sys.executable, "test_rules.py"], "ALL CHECKS PASSED"),
         ("test_agent_graph.py (graph, credit guard, adapter)", [sys.executable, "test_agent_graph.py"], "ALL CHECKS PASSED"),
+        ("test_evaluation_tools.py (labeling sheet, scoring, lock, latency)", [sys.executable, "test_evaluation_tools.py"], "ALL CHECKS PASSED"),
         ("test_submission_server.py (simulated submission)", [sys.executable, "src/mcp_servers/test_submission_server.py"], "ALL CHECKS PASSED"),
         ("verify-citations", [sys.executable, "src/rag/rag_pipeline.py", "verify-citations"], "0 missing"),
     ]:
