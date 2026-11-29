@@ -52,7 +52,11 @@ def load_claims():
         patients = {r["patient_id"]: r for r in csv.DictReader(f)}
     claims = []
     with open(data / "claims_sample.csv", newline="", encoding="utf-8") as f:
-        for r in csv.DictReader(f):
+        reader = csv.DictReader(f)
+        if "place_of_service" not in (reader.fieldnames or []):
+            print("NOTE: data/claims_sample.csv has no place_of_service column; letters will read it from the "
+                  "agent's assessment only. Check that this CSV is the current export.\n")
+        for r in reader:
             p = patients.get(r["patient_id"], {})
             claims.append({**r, "age": p.get("age"), "gender": p.get("gender"),
                            "state": p.get("state"), "insurance": p.get("insurance")})
@@ -68,6 +72,9 @@ def main():
     ap.add_argument("--provider", default=None, help="groq | gemini | ollama | template (default: LLM_PROVIDER from .env)")
     ap.add_argument("--limit", type=int, default=20, help="max letters to draft (protects the free-tier limit)")
     ap.add_argument("--sleep", type=float, default=2.0, help="seconds to wait between LLM calls")
+    ap.add_argument("--per-procedure", type=int, default=0,
+                    help="draft at most N letters per procedure group, so every procedure is covered "
+                         "(the overall --limit still applies)")
     args = ap.parse_args()
 
     _load_dotenv()
@@ -80,6 +87,11 @@ def main():
     claims = [c for c in load_claims() if str(c["procedure_code"]) in codes]
     print(f"{len(claims)} claims with procedures in our policy library. Provider: {provider}. Limit: {args.limit} letters.\n")
 
+    GROUPS = {"72148": "lumbar MRI", "72149": "lumbar MRI", "72158": "lumbar MRI", "72141": "cervical MRI",
+              "73721": "knee MRI", "70551": "brain MRI", "70553": "brain MRI", "62323": "lumbar ESI",
+              "64483": "lumbar ESI", "27447": "knee replacement", "95806": "sleep testing", "G0399": "sleep testing",
+              "95810": "sleep testing", "95811": "sleep testing", "E0601": "CPAP"}
+    per_group = Counter()
     rows, decisions = [], Counter()
     eval_times, letter_times = [], []
     drafted = 0
@@ -97,6 +109,10 @@ def main():
         decisions[decision] += 1
         if decision not in DRAFT_FOR:
             continue
+        group = GROUPS.get(str(c["procedure_code"]), str(c["procedure_code"]))
+        if args.per_procedure and per_group[group] >= args.per_procedure:
+            continue
+        per_group[group] += 1
 
         t1 = time.perf_counter()
         letter = draft_letter(ev, claim=c, provider=provider if use_llm else "none")
@@ -106,7 +122,7 @@ def main():
         accepted = use_llm and letter["source"].startswith(provider + ":")
         llm_attempt = letter if accepted else letter.get("rejected_llm_letter")
         note = letter.get("note", "")
-        row = {"claim_id": c["claim_id"], "procedure_code": c["procedure_code"], "decision": decision,
+        row = {"claim_id": c["claim_id"], "procedure_code": c["procedure_code"], "group": group, "decision": decision,
                "source": letter["source"],
                "outcome": ("template" if not use_llm else
                            "llm_accepted" if accepted else
@@ -140,6 +156,12 @@ def main():
         if use_llm:
             line += pct(sum(1 for r in llm_rows if r.get(f"llm_{k}")), len(llm_rows))
         lines.append(line)
+    if args.per_procedure or len({r.get("group") for r in letters}) > 1:
+        lines += ["", "All checks passed, by procedure group (final letter)"]
+        for g in sorted({r["group"] for r in letters}):
+            grp = [r for r in letters if r["group"] == g]
+            ok = sum(1 for r in grp if all(r.get(f"final_{k}") for k in CHECKS))
+            lines.append(f"  {g:<18} {pct(ok, len(grp))}")
     if letter_times:
         lines += ["", f"Time per letter:     mean {statistics.mean(letter_times):.2f}s  "
                       f"median {statistics.median(letter_times):.2f}s  max {max(letter_times):.2f}s"]
