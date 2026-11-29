@@ -34,7 +34,7 @@ SECTION_TITLES = {
     "medical_necessity": "Medical necessity", "documentation_enclosed": "Documentation enclosed",
     "follow_up_plan": "Follow-up plan", "signature": "Signature",
 }
-FOOTER = "Synthetic draft for staff review. The insurer makes the final decision."
+FOOTER = "Synthetic draft for staff review. A person makes the final decision."
 DRAFT_FOR = {"MEETS_CRITERIA", "NEEDS_DOCS"}
 
 PROCEDURE_NAMES = {
@@ -108,8 +108,6 @@ def _clinical_summary(assessment, claim):
     inputs = assessment.get("inputs")
     if isinstance(inputs, dict) and inputs:
         parts = []
-        if "diagnosis_code" not in inputs and "diagnosis_codes" not in inputs:
-            parts.append(f"Diagnosis code: {claim.get('diagnosis_code') or 'not documented'}")
         for key, value in inputs.items():
             if key in SKIP_INPUTS:
                 continue

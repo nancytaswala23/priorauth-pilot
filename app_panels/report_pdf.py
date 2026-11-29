@@ -32,7 +32,7 @@ DECISIONS = {
     "NOT_ASSESSED": ("Not assessed", colors.HexColor("#5B6C75")),
 }
 ROUTING = {
-    "READY_TO_SUBMIT": "Ready to submit to the insurer. The insurer makes the final decision.",
+    "READY_TO_SUBMIT": "Ready to submit to the insurer. A person makes the final decision.",
     "REQUEST_DOCUMENTATION": "Request the missing information from the provider, then run the assessment again.",
     "HUMAN_REVIEW": "Send to a staff member for review before anything is submitted.",
     "NOT_ASSESSED": "Not assessed: no policy in our library applies to this request.",
@@ -43,7 +43,7 @@ BASIS = {
     "team_assumption": "Team assumption",
 }
 DISCLAIMER = ("Synthetic data and policies, for demonstration only. Not for clinical or billing use. "
-              "This assessment supports staff review; the insurer makes the final decision.")
+              "This assessment supports staff review; a person makes the final decision.")
 
 
 def _clean(text):
