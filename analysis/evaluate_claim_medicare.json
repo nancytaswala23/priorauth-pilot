@@ -11,6 +11,7 @@
       "M51.16",
       "M54.16"
     ],
+    "diagnosis_code": "M51.16",
     "conservative_treatment_weeks": 3,
     "red_flag_present": false,
     "place_of_service": null

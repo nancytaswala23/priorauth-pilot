@@ -233,6 +233,7 @@ def start_result(case, policy, cfg):
         "procedure_code": code, "payer": payer, "state": case.get("state"),
         "rule_group": group_name,
         "inputs": {"patient_age": env["patient_age"], "diagnosis_codes": env["diagnosis_codes"],
+                   "diagnosis_code": case.get("diagnosis_code"),     # THIS claim's own code (diagnosis_codes is the history)
                    "conservative_treatment_weeks": env["conservative_treatment_weeks"],
                    "red_flag_present": env["red_flag_present"], "place_of_service": pos},
         "rules": [], "not_evaluated": [], "warnings": [], "review_flags": [],

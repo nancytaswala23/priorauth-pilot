@@ -70,6 +70,8 @@ check("every rule carries a plain-language description and the values it saw",
 check("the failed rule explains itself", rule(j, R1)["why"].startswith("3 weeks of conservative treatment"))
 check("inputs include the four standard fields",
       {"patient_age", "diagnosis_codes", "conservative_treatment_weeks", "red_flag_present"} <= set(j["inputs"]))
+check("inputs carry THIS claim's own diagnosis code (M53.0), separate from the patient's history (more than one code)",
+      j["inputs"]["diagnosis_code"] == "M53.0" and "M53.0" in j["inputs"]["diagnosis_codes"] and len(j["inputs"]["diagnosis_codes"]) > 1)
 check("the commercial surgery-candidate rule is listed as 'waiting for data' (switched off until Nancy's backfill)",
       any("waiting for data" in n["item"] for n in j["not_evaluated"]))
 check("72149 assumption is listed as a team assumption",

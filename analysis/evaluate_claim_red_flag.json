@@ -10,6 +10,7 @@
     "diagnosis_codes": [
       "M47.91"
     ],
+    "diagnosis_code": "M47.91",
     "conservative_treatment_weeks": 3,
     "red_flag_present": true,
     "place_of_service": null
