@@ -1,10 +1,10 @@
 # Policy Retrieval (RAG) Design
 
-Owner: Yashasvi · Code: `src/rag/rag_pipeline.py` · Config: `config/chunking_strategy.yaml`
+Owner: Yashasvi · Code: `src/rag/rag_pipeline.py`, `src/rag/retrieve_policy.py` · Config: `config/chunking_strategy.yaml`
 
 ## What this component does
 
-Given a question such as "How many weeks of conservative treatment does Medicare require before a lumbar MRI?", it returns the policy sections that answer it, with payer, jurisdiction, section name and source file attached. The agent uses these sections as evidence for each rule it checks. It does not make the coverage decision itself.
+Given a question such as "How many weeks of conservative treatment does Medicare require before a lumbar MRI?", it returns the policy sections that answer it, with payer, jurisdiction, section name and source file attached. The agent uses these sections as evidence for each rule it checks. It does not make the coverage decision itself. When a question is not answered by any policy, it says so instead of returning the closest section.
 
 ## Current status
 
@@ -17,7 +17,10 @@ Given a question such as "How many weeks of conservative treatment does Medicare
 | Hybrid search (keyword + embeddings) | Implemented, tested, not default |
 | Filters: payer, procedure code, jurisdiction, state → jurisdiction | Working |
 | Retrieval evaluation (22 own + 39 blind questions) | Working |
-| Citation check against `criteria_rules.yaml` | Working |
+| "Not covered by policy" detection (reranker threshold, LLM check) | Working; LLM check used in the app |
+| `reason` field (found / not_in_library / no_policy_for_payer_region) | Working |
+| MCP server 2 (`src/mcp_servers/policy_server.py`) | Working, tested over stdio |
+| Citation check against `criteria_rules.yaml` | Working (0 missing) |
 | Policy metadata export for the Snowflake POLICIES table | Working |
 | Policy documents | **Synthetic**, written by the team (real payer policies carry an AMA CPT license) |
 
@@ -25,8 +28,8 @@ Given a question such as "How many weeks of conservative treatment does Medicare
 
 | Policy | Payer | Procedure codes | Jurisdiction |
 |---|---|---|---|
-| Lumbar spine MRI (LCD-style) | Medicare | 72148 | JK |
-| Lumbar spine MRI | SampleCommercial | 72148 | national |
+| Lumbar spine MRI (LCD-style) | Medicare | 72148, 72149, 72158 | JK |
+| Lumbar spine MRI | SampleCommercial | 72148, 72149, 72158 | national |
 | Cervical spine MRI | SampleCommercial | 72141 | national |
 | Knee MRI | SampleCommercial | 73721 | national |
 | Brain MRI | SampleCommercial | 70551, 70553 | national |
@@ -57,7 +60,7 @@ Each chunk has a stable ID, `policy_id::section_slug` (e.g. `medicare_lcd_lumbar
 
 **Reranking.** Embeddings compare the question and each section separately. A cross-encoder reads them together, which should capture intent better. It was best on our own questions and was chosen as the default before the blind test; on blind questions it ties plain embeddings (see below).
 
-**Region filter.** Medicare rules can differ by MAC jurisdiction. If no policy exists for a patient's region, the search returns nothing rather than another region's rules, and the agent should route the case to a human. `--state` converts a patient's state to its jurisdiction using `config/state_jurisdiction.yaml`.
+**Region filter.** Medicare rules can differ by MAC jurisdiction. If no policy exists for a patient's region, the search returns nothing rather than another region's rules, and the agent routes the case to a human. `--state` converts a patient's state to its jurisdiction using `config/state_jurisdiction.yaml`.
 
 ## Evaluation results
 
@@ -112,30 +115,52 @@ Findings:
 2. **The reranker's advantage did not carry over.** It was clearly best on our own questions, but on blind questions it ties plain embeddings (22 vs 23 at #1).
 3. **We did not change the default based on this test.** Reranking was chosen before the blind test was run. Choosing a method by its blind score would make that score optimistic, so the blind set is kept as an honest held-out measure.
 4. **Systematic weakness: documentation questions.** Many misses ask what to submit (e.g. "What documents should we submit to get a knee MRI approved?"). Retrieval matches the procedure topic rather than the documentation intent. For rule checks the agent already knows which section it needs, so it can request `…::documentation_requirements` directly by chunk ID; semantic search matters most for free-text questions.
-5. **Coverage gap.** 11 of 50 questions (22%) ask about things no policy contains: appeals, referrals, approval timeframes, CPAP supplies, plan changes. A production system needs to say "not covered by this policy" instead of returning the closest section.
+5. **Coverage gap.** 11 of 50 questions (22%) ask about things no policy contains: appeals, referrals, approval timeframes, CPAP supplies, plan changes. This led to the "not covered" detection below.
 6. **Section names:** the earlier benefit does not hold on blind questions (embeddings 23 with vs 24 without), so we make no claim either way.
 
 Caveats: the answer key was written by one person and should be reviewed by a second; 39 questions is still a small sample.
-### "Not covered by policy" detection (first attempt)
 
-Approach: if the top reranker score falls below a threshold, report that the policy does not answer the question. The threshold was chosen on a calibration set only (22 covered + 10 not-covered questions written by the team), then evaluated once on the blind set.
+## Detecting questions the policy does not answer
 
-| | Result |
-|---|---|
-| Blind covered questions answered | 39/39 |
-| Blind not-covered questions flagged | 1/11 |
+Retrieval always returns the closest section, so the system needs to say "not covered by this policy" when no policy answers a question.
 
-Finding: reranker scores alone cannot reliably detect unanswerable questions. Scores for covered (−10.5 to 8.1) and not-covered (−11.3 to −0.6) questions overlap, because scores depend on wording as well as relevance. Some unanswerable questions (e.g. resubmitting after a denial) closely resemble real sections such as Documentation Requirements. Next: an LLM-based answerability check, calibrated the same way and evaluated on new blind questions.
+**Method (same for both attempts):** choose or check the method on a **calibration set** only (the 22 built-in questions as "covered" + 10 team-written "not covered" questions in `config/abstain_calibration.yaml`), then evaluate **once** on blind questions. Blind set 1 = the 11 "not covered" questions in `config/blind_eval_questions.yaml`. Blind set 2 = 10 new questions in `config/blind_not_covered_v2.yaml`, written by someone outside the project after both methods were fixed, and checked against all eight policies (the fairest test).
+
+| Method | Blind covered answered (39) | Not covered caught, set 1 (11) | Not covered caught, set 2 (10, new) |
+|---|---|---|---|
+| Reranker score threshold | 39 (100%) | 1 (9%) | not tested |
+| **LLM answerability check** | 25 (64%) | **11 (100%)** | **10 (100%)** |
+
+**Attempt 1: reranker score threshold.** If the top reranker score is below a threshold (chosen on the calibration set: −8.74), report "not covered". It cannot separate the two groups: covered (−10.5 to 8.1) and not-covered (−11.3 to −0.6) scores overlap, because scores depend on wording as well as relevance. Some unanswerable questions (e.g. resubmitting after a denial) closely resemble real sections such as Documentation Requirements. Results: `analysis/abstain_eval.txt`.
+
+**Attempt 2: LLM answerability check.** The question and the top 3 retrieved sections go to Groq (`openai/gpt-oss-120b`, temperature 0) with a **generic** prompt: does this text directly state the answer? The prompt lists no topics (costs, appeals…), so it is not tuned to any test set. On the calibration set it answered 20/22 covered questions and caught 10/10 uncovered ones. Results: `analysis/abstain_llm_eval.txt`.
+
+Findings:
+- The LLM check caught every unanswerable question, including all 10 in the new set.
+- It wrongly flagged 14 of 39 answerable blind questions. About 10 require **applying** a criterion to a situation ("two months of back pain" against a 6-week rule); the prompt asks whether the text "directly states" the answer, which is too strict. The calibration questions were phrased like the policies and passed, the same "own questions flatter the method" effect as in retrieval.
+- 2–3 flags were really **retrieval misses** (both knee-replacement documentation questions): the wrong section was retrieved, and the LLM correctly said it did not contain the answer.
+- The first full run hit Groq's free-tier limit (8,000 tokens per minute); the complete run used a 15-second pause between calls. The method was not changed between runs.
+
+**Decision:** the app uses the LLM check (`ABSTAIN_METHOD=llm` in `.env`), because a flagged question still shows the closest sections with a warning, while an unflagged uncovered question would present an irrelevant section as an answer. Without an LLM key it falls back to the threshold. A prompt that allows applying criteria must be evaluated on **new** blind questions, not these.
+
+## Interface used by the agent
+
+`retrieve_policy(procedure_code, payer, state, question=None)` in `src/rag/retrieve_policy.py` returns one dict used by the agent, the app and MCP server 2. Besides the policy and its sections, it has:
+
+- `reason`: `found`, `not_in_library` (e.g. office visits; may not need prior authorization) or `no_policy_for_payer_region` (e.g. a Medicare patient outside region JK; routed to a person), so callers no longer parse the message text
+- `answers_question`: with a question, whether the policy answers it (LLM check or reranker threshold, see above); `None` without a question
+
+**MCP server 2** (`src/mcp_servers/policy_server.py`) exposes the same function as an MCP tool over stdio and returns the same dict as JSON. It is a thin wrapper, so tests and the agent's default path call the function directly; the agent uses the server when `PA_MCP=1`. It works with mcp 2.x (`mcp.server.mcpserver.MCPServer`) and falls back to the team's `mini_mcp.py`. It never calls an LLM unless a question is passed and `.env` enables it.
 
 ## Citation check
 
-`python src/rag/rag_pipeline.py verify-citations` reads `config/criteria_rules.yaml`, checks that every `cites_chunk` exists, and flags codes or numbers in a rule that do not appear in the cited text. Results: `analysis/chunk_citation_verification.txt`. The first run found one rule with no citation (age ≥ 18) and one rule whose diagnosis code (M54.16) is not in the cited section.
+`python src/rag/rag_pipeline.py verify-citations` reads `config/criteria_rules.yaml`, checks that every `cites_chunk` exists, and flags codes or numbers in a rule that do not appear in the cited text. Current result: 0 missing. The first run found one rule with no citation (age ≥ 18, now labeled a team assumption) and one rule whose diagnosis code (M54.16) is not in the cited section (a code mapping, labeled as such). Results: `analysis/chunk_citation_verification.txt`.
 
 ## Known limitations
 
-- **Small test sets.** 22 self-written questions plus 39 blind questions. Self-written questions overestimated accuracy (82% vs about 57% at #1 on blind questions). The blind answer key should be reviewed by a second person.
+- **Small test sets.** 22 self-written questions plus 39 blind questions; 21 blind "not covered" questions. Self-written questions overestimated accuracy (82% vs 56% at #1 on blind questions). The blind answer key should be reviewed by a second person.
 - **Documentation questions are a weak spot** (see blind test finding 4).
-- **No "not covered" answer.** Questions outside the policies (about 22% of blind questions) still get the closest section.
+- **The LLM "not covered" check over-flags:** about a third of answerable blind questions were flagged, mostly ones that need a criterion applied.
 - **Synthetic policies.** Realistic in structure but not any real insurer's text; uniform headings make chunking easier than real documents would.
 - **FAISS has no metadata filtering.** Filters run after ranking; fine at this scale.
 - **MiniLM is general-purpose,** not trained on medical text.
@@ -152,13 +177,19 @@ python src/rag/rag_pipeline.py compare               # all methods side by side 
 python src/rag/rag_pipeline.py query "what documents are required" --payer Medicare --state MA
 python src/rag/rag_pipeline.py verify-citations      # check criteria_rules.yaml citations
 python src/rag/rag_pipeline.py export-metadata       # CSV for the POLICIES table
+python src/rag/rag_pipeline.py calibrate-abstain     # "not covered" threshold, calibration set only
+python src/rag/rag_pipeline.py eval-abstain          # threshold, blind set (once)
+python src/rag/rag_pipeline.py calibrate-abstain-llm # LLM check, calibration set
+python src/rag/rag_pipeline.py eval-abstain-llm --sleep 15   # LLM check, blind sets (once; uses free-tier tokens)
+python src/rag/retrieve_policy.py 72149 SampleCommercial CA  # one claim's policy, with reason
+python src/mcp_servers/test_policy_server.py --mcp   # MCP server 2 over stdio
 ```
 
 The first run downloads the embedding and reranker models (~180 MB). Without `faiss`/`sentence-transformers`, the script falls back to keyword search and prints a notice.
 
 From Python (e.g. the agent):
 ```python
-from rag_pipeline import get_retriever
-r = get_retriever()   # same defaults as the CLI
-results = r.search("documentation needed", payer="Medicare", procedure_code="72148", jurisdiction="JK", k=3)
+from retrieve_policy import retrieve_policy
+policy = retrieve_policy("72148", "Medicare", "MA")             # main sections, with reason
+answer = retrieve_policy("72148", "Medicare", "MA", "how many weeks of therapy?")  # top 3 + answers_question
 ```

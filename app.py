@@ -2,7 +2,7 @@
 PriorAuthPilot - Streamlit app
 Data (Nancy) -> Policy retrieval (Yashasvi) -> Assessment (Rekha) -> Summary + PDF report.
 
-Synthetic data and policies. The agent assesses; the insurer makes the final decision.
+Synthetic data and policies. The agent assesses; a person makes the final decision.
 """
 
 import base64
@@ -164,7 +164,7 @@ DECISION_STYLE = {
     "NOT_ASSESSED": ("Not assessed", GREY, "ℹ️"),
 }
 ROUTING_TEXT = {
-    "READY_TO_SUBMIT": "Ready to submit to the insurer. The insurer makes the final decision.",
+    "READY_TO_SUBMIT": "Ready to submit to the insurer. A person makes the final decision.",
     "REQUEST_DOCUMENTATION": "Request the missing information from the provider, then run the assessment again.",
     "HUMAN_REVIEW": "Send to a staff member for review before anything is submitted.",
     "NOT_ASSESSED": "Not assessed: no policy in our library applies to this request.",
@@ -388,7 +388,7 @@ with tab3:
             # Send to the payer (SIMULATED). A person does this; the agent never submits on its own.
             if ev.get("decision") in ("MEETS_CRITERIA", "NEEDS_DOCS", "DOES_NOT_MEET_CRITERIA"):
                 st.markdown("#### Send to the payer (simulated)")
-                st.caption("Simulated: no real payer is contacted. The insurer makes the final decision.")
+                st.caption("Simulated: no real payer is contacted. A person makes the final decision.")
                 sub_key = f"submission::{ev['claim_id']}"
                 who = st.text_input("Your name (a person sends this)", key="submitter_name")
                 if st.button("Submit (simulated)", key="submit_btn", disabled=not who.strip()):
@@ -404,7 +404,7 @@ with tab3:
                                     + (f"  ·  {status['reason_code']}" if status.get("reason_code") else ""))
                         st.caption(status["message"])
 
-            st.caption("This assessment supports staff review. The insurer makes the final decision.")
+            st.caption("This assessment supports staff review. A person makes the final decision.")
             with st.expander("Technical details (JSON)"):
                 st.json(ev)
         else:
@@ -499,7 +499,7 @@ st.markdown(f"""
 <div style="text-align:center;color:{GREY};font-size:0.85rem;line-height:1.7;border-top:1px solid #DCE7E5;padding-top:16px">
     <b>PriorAuthPilot</b> · Prior authorization assessment assistant<br>
     Synthetic data and policies, for demonstration only. Not for clinical or billing use.<br>
-    Assessments support staff review; the insurer makes the final decision.<br>
+    Assessments support staff review; a person makes the final decision.<br>
     © 2026 PriorAuthPilot team ·
     <a href="https://github.com/nancytaswala23/priorauth-pilot" style="color:{TEAL};text-decoration:none">GitHub</a>
 </div>""", unsafe_allow_html=True)
