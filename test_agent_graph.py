@@ -221,6 +221,33 @@ L, info = llm_guard.guarded_draft(lambda a, claim=None, provider=None: None, {"c
 check("no letter for this decision means no call and no charge", L is None and llm_guard.calls_used() == 2)
 
 # ------------------------------------------------------------------ wording
+print("\n== Credits: a request that never reached Groq is not counted (no key, no network, bad certificate)")
+gpath = TMP / "guard_test.csv"
+cases = [("groq unavailable (URLError: <urlopen error [SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed>); using the template letter.", False),
+         ("groq unavailable (RuntimeError: GROQ_API_KEY not set); using the template letter.", False),
+         ("groq unavailable (RuntimeError: HTTP 429: rate limit reached); using the template letter.", True),
+         ("groq letter failed checks (place_of_service_present); using the template letter.", True),
+         ("", True)]
+for note, counted in cases:
+    before = llm_guard.calls_used(gpath)
+    fake_draft = lambda a, claim=None, provider=None, _n=note: {"source": "template", "sections": {}, "note": _n}   # noqa: E731
+    _, gi = llm_guard.guarded_draft(fake_draft, {"claim_id": "X"}, {}, provider="groq", path=gpath, limit=99)
+    check(f"{'counted' if counted else 'NOT counted'}: {(note or 'a normal LLM letter')[:70]}",
+          (llm_guard.calls_used(gpath) - before == (1 if counted else 0)) and gi["llm_attempted"] is counted)
+import check_groq_limit as cgl                          # the limit checker explains the Mac certificate problem
+import io, urllib.error, ssl
+from contextlib import redirect_stdout
+os.environ["GROQ_API_KEY"] = "not-a-real-key"
+cgl.ROOT = TMP
+def _boom(*a, **k):
+    raise urllib.error.URLError(ssl.SSLCertVerificationError("[SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed"))
+cgl.urllib.request.urlopen = _boom
+buf = io.StringIO()
+with redirect_stdout(buf):
+    code = cgl.main()
+check("check_groq_limit.py explains the certificate problem and the fix, and exits 1",
+      code == 1 and "SSL_CERT_FILE" in buf.getvalue() and "Install Certificates.command" in buf.getvalue() and "nothing was used" in buf.getvalue())
+
 print("\n== Wording: the agent never says approved / denied / rejected")
 pattern = re.compile(r"\b(approved?|approves|denied|denies|deny|reject(ed|s)?)\b", re.I)
 hits = []

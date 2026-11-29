@@ -10,6 +10,7 @@
     "diagnosis_codes": [
       "M53.0"
     ],
+    "diagnosis_code": "M53.0",
     "conservative_treatment_weeks": 12,
     "red_flag_present": false,
     "place_of_service": null

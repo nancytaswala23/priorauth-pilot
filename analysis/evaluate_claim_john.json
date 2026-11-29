@@ -13,6 +13,7 @@
       "M51.16",
       "M53.0"
     ],
+    "diagnosis_code": "M53.0",
     "conservative_treatment_weeks": 3,
     "red_flag_present": false,
     "place_of_service": null
