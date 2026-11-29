@@ -221,12 +221,8 @@ def _label(cfg, field):
 
 
 # ============================================================ the assessment (pure)
-def evaluate_case(case, policy, rules_cfg=None):
-    """Assess one case. `case` needs: claim_id, patient_id, procedure_code, payer, state, patient_age,
-    diagnosis_codes, conservative_treatment_weeks, red_flag_present, and any clinical fields the
-    procedure's rules read (missing ones count as 'not documented'). `policy` is retrieve_policy()'s
-    output. Returns the full result dict."""
-    cfg = rules_cfg or load_rules()
+def start_result(case, policy, cfg):
+    """Step 1: the empty assessment (identity, inputs, admin elements, the policy). Returns (result, group, env)."""
     code, payer = str(case["procedure_code"]), str(case["payer"])
     group_name, group = find_group(cfg, code)
     env = build_env(case, cfg)
@@ -244,7 +240,13 @@ def evaluate_case(case, policy, rules_cfg=None):
         "decision": None, "decision_reason": "", "routing": None,
         "admin": _admin(code, pos, group, policy), "policy": policy,
     }
+    return result, group, env
 
+
+def mark_not_assessed(result, policy, group):
+    """Step 2 (only when there is nothing to assess against): sets NOT_ASSESSED and the routing.
+    Returns True if the claim was marked, False if there is a policy and rules to apply."""
+    code = result["procedure_code"]
     # Nothing to assess against. An empty result is NEVER read as "no requirements".
     if not policy.get("found"):
         reason = policy.get("reason") or ("not_in_library" if "not in our policy library" in (policy.get("message") or "")
@@ -258,13 +260,18 @@ def evaluate_case(case, policy, rules_cfg=None):
             result.update(decision=NOT_ASSESSED, routing=HUMAN_REVIEW,
                           decision_reason=f"Not assessed: {why} Routed to a human, because a missing policy is never "
                                           f"read as 'no requirements'.")
-        return result
+        return True
     if group is None:
         result.update(decision=NOT_ASSESSED, routing=HUMAN_REVIEW,
                       decision_reason=f"Not assessed: a policy was found, but no rules are defined for procedure "
                                       f"{code}. Routed to a human.")
-        return result
+        return True
+    return False
 
+
+def apply_rules(result, case, policy, cfg, group, env):
+    """Step 3: run every rule that applies to this procedure and payer; fills rules, not_evaluated, inputs."""
+    code, payer = result["procedure_code"], result["payer"]
     section_ids = {s["chunk_id"] for s in policy.get("sections", [])}
     cites_key = f"{payer.lower()}_cites_chunk"
     inactive = []
@@ -321,8 +328,26 @@ def evaluate_case(case, policy, rules_cfg=None):
     if code in [str(c) for c in group.get("assumed_codes", [])] and group.get("procedure_code_assumption"):
         result["not_evaluated"].append({"item": group["procedure_code_assumption"], "basis": "team_assumption"})
 
-    _decide(result, cfg, group, payer)
     return result
+
+
+def decide(result, cfg, group):
+    """Step 4: the decision and routing (Day 1 section 4). Fills decision, decision_reason, routing."""
+    _decide(result, cfg, group, result["payer"])
+    return result
+
+
+def evaluate_case(case, policy, rules_cfg=None):
+    """Assess one case. `case` needs: claim_id, patient_id, procedure_code, payer, state, patient_age,
+    diagnosis_codes, conservative_treatment_weeks, red_flag_present, and any clinical fields the
+    procedure's rules read (missing ones count as 'not documented'). `policy` is retrieve_policy()'s
+    output. Returns the full result dict. The four steps below are also what the agent graph calls."""
+    cfg = rules_cfg or load_rules()
+    result, group, env = start_result(case, policy, cfg)
+    if mark_not_assessed(result, policy, group):
+        return result
+    apply_rules(result, case, policy, cfg, group, env)
+    return decide(result, cfg, group)
 
 
 def _decide(result, cfg, group, payer):
