@@ -43,7 +43,7 @@ BASIS = {
     "team_assumption": "Team assumption",
 }
 DISCLAIMER = ("Synthetic data and policies, for demonstration only. Not for clinical or billing use. "
-              "This assessment supports staff review; only the insurer approves or denies.")
+              "This assessment supports staff review; the insurer makes the final decision.")
 
 
 def _clean(text):
@@ -134,7 +134,10 @@ def build_assessment_pdf(evaluation, facts=None, letter=None):
               Spacer(1, 12)]
 
     # Result box
-    label, color = DECISIONS.get(ev.get("decision"), (ev.get("decision") or "Unknown", GREY))
+    if ev.get("review_flags"):   # assessed, but the policy needs clinical judgment
+        label, color = "Needs a person's judgment", colors.HexColor("#C7801A")
+    else:
+        label, color = DECISIONS.get(ev.get("decision"), (ev.get("decision") or "Unknown", GREY))
     routing = ROUTING.get(str(ev.get("routing") or "").upper(), str(ev.get("routing") or "-"))
     result = Table([
         [Paragraph(f"<font color='white'><b>{_clean(label)}</b></font>", ParagraphStyle("r", parent=body, fontSize=14, leading=18))],
