@@ -53,6 +53,11 @@ def ids(r):
     return [x["rule_id"] for x in r["rules"]]
 
 
+def draft_letter_for(r):
+    from letter import draft_letter as _d
+    return _d(r, claim={}, provider="none")
+
+
 # ------------------------------------------------------------------ three-valued logic
 print("\n== Three-valued logic (NULL = 'not documented')")
 E = {"a": True, "b": False, "n": None, "w": 8, "codes": ["M54.16"], "none_list": None, "sev": "mild"}
@@ -86,7 +91,9 @@ check("every rule has an id, description and fail_text; ids are unique within a 
       all(r.get("id") and r.get("description") and r.get("fail_text") and r.get("basis")
           for g in groups.values() for r in g["rules"])
       and all(len({r["id"] for r in g["rules"]}) == len(g["rules"]) for g in groups.values()))
-unknown = {f for g in groups.values() for r in g["rules"] for f in ev.rule_fields(r["rule"] + (" and " + r["when"] if r.get("when") else ""))
+unknown = {f for g in groups.values() for r in g["rules"]
+           for f in ev.rule_fields(r["rule"] + (" and " + r["when"] if r.get("when") else "")
+                                   + (" and " + r["review_when"] if r.get("review_when") else ""))
            if f not in CFG["fields"]}
 check("every field a rule reads is declared under `fields`", not unknown)
 check("every group has admin defaults with a number and unit",
@@ -191,6 +198,42 @@ check("mechanical_symptoms and X-ray severity empty -> MISSING", res(r, "knee_r2
 check("MISSING names the empty fields in plain language",
       "mechanical symptoms" in r["decision_reason"] and "X-ray arthritis severity" in r["decision_reason"])
 
+print("\n== Knee MRI gray zone: arthritis that may explain the symptoms needs a person, everything else stays automatic")
+kb = dict(xray_done=True, acute_injury=False, conservative_treatment_weeks=2)
+for sev in ("moderate", "severe"):
+    r = run("73721", **kb, mechanical_symptoms=True, xray_oa_severity=sev)
+    check(f"mechanical symptoms + {sev} arthritis -> NOT_ASSESSED / HUMAN_REVIEW, reason says a person decides",
+          (r["decision"], r["routing"]) == (ev.NOT_ASSESSED, ev.HUMAN_REVIEW) and "clinical judgment" in r["decision_reason"]
+          and "Needs a person's judgment" in r["decision_reason"])
+    check(f"  ... {sev}: the rule still shows PASS, is marked needs_judgment, and the flag names it",
+          res(r, "knee_r2") == "PASS" and r["rules"][1]["needs_judgment"] is True and r["review_flags"][0]["rule_id"] == "knee_r2")
+    check(f"  ... {sev}: no letter is drafted", draft_letter_for(r) is None)
+for sev in ("mild", "none"):
+    check(f"mechanical symptoms + {sev} arthritis stays automatic -> MEETS",
+          run("73721", **kb, mechanical_symptoms=True, xray_oa_severity=sev)["decision"] == ev.MEETS)
+r = run("73721", **kb, mechanical_symptoms=True, xray_oa_severity="moderate", red_flag_present=True)
+check("with a red flag the arthritis question does not apply (infection / tumor / fracture are separate criteria) -> MEETS",
+      r["decision"] == ev.MEETS and not r["review_flags"])
+r = run("73721", **kb, mechanical_symptoms=True, xray_oa_severity=None)
+check("arthritis severity not documented never triggers the review (an empty field is not a judgment call) -> MEETS",
+      r["decision"] == ev.MEETS and not r["review_flags"])
+r = run("73721", **{**kb, "mechanical_symptoms": False, "xray_oa_severity": "moderate", "conservative_treatment_weeks": 8})
+check("no mechanical symptoms + moderate arthritis is not the gray zone: knee_r2 FAIL -> DOES_NOT_MEET",
+      res(r, "knee_r2") == "FAIL" and r["decision"] == ev.DOES_NOT_MEET and not r["review_flags"])
+r = run("73721", xray_done=False, acute_injury=False, conservative_treatment_weeks=2, mechanical_symptoms=True, xray_oa_severity="moderate")
+check("a failed policy rule (no X-ray) still wins over the review -> DOES_NOT_MEET", r["decision"] == ev.DOES_NOT_MEET)
+r = run("73721", xray_done=None, acute_injury=None, conservative_treatment_weeks=2, mechanical_symptoms=True, xray_oa_severity="moderate")
+check("missing documentation still comes first -> NEEDS_DOCS / REQUEST_DOCUMENTATION", (r["decision"], r["routing"]) == (ev.NEEDS_DOCS, ev.REQUEST_DOCS))
+r = run("73721", **kb, mechanical_symptoms=True, xray_oa_severity="severe", patient_age=16)
+check("if the age assumption also fails, the reason mentions both",
+      r["decision"] == ev.NOT_ASSESSED and "clinical judgment" in r["decision_reason"] and "team-assumption rule also failed" in r["decision_reason"])
+others = [run("72148", conservative_treatment_weeks=8), run("72141", radiculopathy=True, conservative_treatment_weeks=8, surgical_candidate=True,
+          myelopathy_signs=False, prior_imaging_within_12mo=False, symptom_change=False), run("27447", xray_oa_severity="severe",
+          conservative_treatment_weeks=14, functional_limitation=True, bmi=30.0, active_infection=False)]
+check("no other procedure group is affected: no review flags, still MEETS", all(not o["review_flags"] and o["decision"] == ev.MEETS for o in others))
+check("knee's 'will guide a surgical decision' criterion is listed under 'not checked'",
+      any("surgical decision" in n["item"] for n in run("73721", **kb, mechanical_symptoms=True, xray_oa_severity="mild")["not_evaluated"]))
+
 # ------------------------------------------------------------------ brain MRI
 print("\n== Brain MRI (70551/70553)")
 none_ = dict(headache_warning_features=False, new_seizure=False, focal_deficit=False)
@@ -289,8 +332,10 @@ check("ESI / total knee / sleep testing / CPAP: a red flag does NOT rescue a fai
 groups_with = sorted({g for g, grp in CFG["procedures"].items() for x in grp["rules"] if "red_flag_present" in x["rule"]})
 check("the exception lives in exactly the groups Day 1 lists: lumbar, cervical, knee, brain", groups_with == ["brain_mri", "cervical_mri", "knee_mri", "lumbar_mri"])
 check("knee MRI's acute-injury exception (X-ray not needed) is modeled", res(run("73721", xray_done=False, acute_injury=True, mechanical_symptoms=True), "knee_r1") == "PASS")
-for code, word in (("72148", "emergency department"), ("72141", "Urgent requests"), ("70551", "emergency department")):
-    check(f"{code}: the policy's emergency / urgent provision is shown under 'not checked'",
+for code, word in (("72148", "emergency department"), ("72141", "Urgent requests"), ("70551", "emergency department"),
+                   ("72148", "Repeat MRI within 12 months"), ("73721", "clinical judgment"),
+                   ("73721", "routine step before a planned knee replacement"), ("62323", "fixed series")):
+    check(f"{code}: a policy provision we cannot check is shown under 'not checked' ('{word}')",
           any(word in n["item"] for n in run(code)["not_evaluated"]))
 
 print("\n== The age rule: a labeled team assumption, on by default, switchable off by the team")
@@ -329,8 +374,9 @@ r = run("72148", "Medicare", "CA", **base)
 check("no policy for the region -> NOT_ASSESSED / HUMAN_REVIEW, never 'no requirements'",
       (r["decision"], r["routing"]) == (ev.NOT_ASSESSED, ev.HUMAN_REVIEW) and "never read as 'no requirements'" in r["decision_reason"])
 r = run("99214", **base)
-check("procedure not in the library -> NOT_ASSESSED / NOT_ASSESSED, hedged wording",
-      (r["decision"], r["routing"]) == (ev.NOT_ASSESSED, "NOT_ASSESSED") and "may not require prior authorization" in r["decision_reason"])
+check("procedure not in the library -> NOT_ASSESSED / HUMAN_REVIEW, hedged wording, a person confirms",
+      (r["decision"], r["routing"]) == (ev.NOT_ASSESSED, ev.HUMAN_REVIEW) and "may not require prior authorization" in r["decision_reason"]
+      and "Routed to a person to confirm" in r["decision_reason"])
 
 # ------------------------------------------------------------------ the letter's 10 checks, offline
 print("\n== Drafted letters pass all 10 checks for every procedure (template only, 0 credits)")

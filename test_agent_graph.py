@@ -99,8 +99,8 @@ st = ag.run_agent("C10001", con=con, use_langgraph=False)
 check("DOES_NOT_MEET_CRITERIA: no letter steps", nodes(st) == ["ingest", "retrieve_policy", "evaluate_rules", "decide", "route"]
       and st["letter"] is None and st["letter_checks"] is None)
 st = ag.run_agent("C10000", con=con, use_langgraph=False)
-check("office visit (not in library): straight from retrieve_policy to route, NOT_ASSESSED",
-      nodes(st) == ["ingest", "retrieve_policy", "route"] and st["decision"] == ev.NOT_ASSESSED and st["routing"] == "NOT_ASSESSED")
+check("office visit (not in library): straight from retrieve_policy to route, NOT_ASSESSED, routed to a person",
+      nodes(st) == ["ingest", "retrieve_policy", "route"] and st["decision"] == ev.NOT_ASSESSED and st["routing"] == ev.HUMAN_REVIEW)
 st = ag.run_agent("C99999", con=con, use_langgraph=False)
 check("claim not found: stops after ingest, NOT_ASSESSED, routed to a human",
       nodes(st) == ["ingest", "route"] and st["decision"] == ev.NOT_ASSESSED and st["routing"] == ev.HUMAN_REVIEW and st["error"])
@@ -122,6 +122,42 @@ st = ag.run_agent("C10286", con=con, use_langgraph=False, with_letter=False)
 check("with_letter=False skips the letter steps", nodes(st) == ["ingest", "retrieve_policy", "evaluate_rules", "decide", "route"] and st["letter"] is None)
 
 # ------------------------------------------------------------------ state and trace
+print("\n== Claims with clinical data: the claim_clinical table and place_of_service (on the scratch copy only)")
+scratch.execute("ALTER TABLE claims ADD COLUMN place_of_service TEXT")
+scratch.execute("CREATE TABLE claim_clinical (claim_id TEXT, xray_done INTEGER, acute_injury INTEGER, mechanical_symptoms INTEGER, xray_oa_severity TEXT)")
+
+
+def add_knee(cid, mech, sev):
+    scratch.execute("INSERT INTO claims (claim_id, patient_id, procedure_code, diagnosis_code, date_of_service, conservative_treatment_weeks, "
+                    "red_flag_present, created_at, place_of_service) VALUES (?,?,?,?,?,?,?,?,?)",
+                    [cid, "P1000", 73721, "M25.561", "2026-06-01", 2, 0, "2026-06-01T00:00:00", "outpatient_imaging"])
+    scratch.execute("INSERT INTO claim_clinical VALUES (?,?,?,?,?)", [cid, 1, 0, mech, sev])
+
+
+add_knee("C99001", 1, "mild")        # mechanical symptoms, little arthritis -> automatic
+add_knee("C99002", 1, "moderate")    # mechanical symptoms + arthritis that may explain them -> a person decides
+add_knee("C99003", None, "mild")     # mechanical symptoms not documented -> needs documentation
+a = ag.run_agent("C99001", con=scratch, use_langgraph=False)
+check("knee claim with clinical data: the clinical fields are read from claim_clinical and typed (inputs)",
+      a["inputs"]["xray_oa_severity"] == "mild" and a["inputs"]["place_of_service"] == "outpatient_imaging"
+      and a["inputs"]["conservative_treatment_weeks"] == 2)
+check("knee, mechanical symptoms + mild arthritis -> MEETS_CRITERIA / READY_TO_SUBMIT, all 7 steps",
+      a["decision"] == ev.MEETS and a["routing"] == ev.READY_TO_SUBMIT and nodes(a) == FULL)
+check("with place_of_service present the template letter passes ALL 10 checks",
+      a["letter_checks"]["all_passed"] is True and a["admin"]["place_of_service"] == "outpatient_imaging")
+b = ag.run_agent("C99002", con=scratch, use_langgraph=False)
+check("knee, mechanical symptoms + moderate arthritis -> NOT_ASSESSED / HUMAN_REVIEW, a person decides",
+      b["decision"] == ev.NOT_ASSESSED and b["routing"] == ev.HUMAN_REVIEW and "clinical judgment" in b["decision_reason"]
+      and b["review_flags"] and b["review_flags"][0]["rule_id"] == "knee_r2")
+check("... and no letter is drafted: it stops after 'decide'",
+      nodes(b) == ["ingest", "retrieve_policy", "evaluate_rules", "decide", "route"] and b["letter"] is None)
+c = ag.run_agent("C99003", con=scratch, use_langgraph=False)
+check("knee, mechanical symptoms not documented -> NEEDS_DOCS / REQUEST_DOCUMENTATION, a letter that lists what is missing",
+      c["decision"] == ev.NEEDS_DOCS and c["routing"] == ev.REQUEST_DOCS and nodes(c) == FULL
+      and "mechanical symptoms" in c["decision_reason"] and "Documentation is still needed" in c["letter"]["sections"]["medical_necessity"])
+check("a claim that has no claim_clinical row still works (lumbar claims, today's data)",
+      ag.run_agent("C10001", con=scratch, use_langgraph=False)["decision"] == ev.DOES_NOT_MEET)
+
 print("\n== The state and the trace")
 st = ag.run_agent("C10286", con=con, use_langgraph=False)
 need = ["claim_id", "claim", "patient", "procedure_code", "payer", "state", "policy", "rule_results", "decision",

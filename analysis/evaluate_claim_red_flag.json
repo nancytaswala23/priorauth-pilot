@@ -28,7 +28,9 @@
       "cites_chunk": [
         "commercial_lumbar_mri::medical_necessity_criteria"
       ],
-      "citations_in_policy": true
+      "citations_in_policy": true,
+      "needs_judgment": false,
+      "judgment_text": null
     },
     {
       "rule_id": "age_18",
@@ -41,7 +43,9 @@
       "missing_fields": [],
       "why": null,
       "cites_chunk": [],
-      "citations_in_policy": true
+      "citations_in_policy": true,
+      "needs_judgment": false,
+      "judgment_text": null
     }
   ],
   "not_evaluated": [
@@ -58,11 +62,20 @@
       "basis": "team_assumption"
     },
     {
+      "item": "Repeat MRI within 12 months is not medically necessary unless symptoms or neurologic findings have changed (no prior-imaging field for lumbar)",
+      "basis": "team_assumption"
+    },
+    {
+      "item": "Imaging whose results would not change management is not medically necessary (policy wording; no data field)",
+      "basis": "team_assumption"
+    },
+    {
       "item": "A candidate for surgery or interventional treatment, or a red flag (rule written; waiting for data)",
       "basis": "team_assumption"
     }
   ],
   "warnings": [],
+  "review_flags": [],
   "decision": "MEETS_CRITERIA",
   "decision_reason": "Meets the criteria that can be checked (2 of 2 rules passed; Rule 1 via the red-flag exception). Some policy items could not be checked with our data (listed below).",
   "routing": "READY_TO_SUBMIT",

@@ -119,9 +119,9 @@ check("NOT_ASSESSED, routed to HUMAN_REVIEW, no rules run",
       np_["decision"] == ev.NOT_ASSESSED and np_["routing"] == "HUMAN_REVIEW" and np_["rules"] == [])
 check("reason says a missing policy is not 'no requirements'", "never read as 'no requirements'" in np_["decision_reason"])
 ov = out["office_visit"] = ev.evaluate_claim("C10000", con=con)
-check("office visit 99214 -> NOT_ASSESSED, 'may not require prior authorization'",
-      ov["decision"] == ev.NOT_ASSESSED and ov["routing"] == "NOT_ASSESSED" and ov["rules"] == []
-      and "may not require prior authorization" in ov["decision_reason"])
+check("office visit 99214 -> NOT_ASSESSED, routed to a person, 'may not require prior authorization'",
+      ov["decision"] == ev.NOT_ASSESSED and ov["routing"] == "HUMAN_REVIEW" and ov["rules"] == []
+      and "may not require prior authorization" in ov["decision_reason"] and "Routed to a person" in ov["decision_reason"])
 check("an office visit never gets a letter (NOT_ASSESSED is not in the draft list)", ov["decision"] not in ("MEETS_CRITERIA", "NEEDS_DOCS"))
 
 print("\n== Missing data and the team-assumption rule (synthetic cases)")
@@ -156,10 +156,10 @@ for cid in ids:
     if r["warnings"]:
         bad_cites.append(cid)
 check(f"all {len(ids)} claims evaluated without error", not errors and len(ids) == 313)
-check("today's data: 127 meet, 72 do not meet, 114 office visits not assessed (changes once Nancy's data lands)",
+check("today's data: 127 meet, 72 do not meet, 114 office visits not assessed and sent to a person (changes once Nancy's data lands)",
       tally.get(("MEETS_CRITERIA", "READY_TO_SUBMIT")) == 127
       and tally.get(("DOES_NOT_MEET_CRITERIA", "HUMAN_REVIEW")) == 72
-      and tally.get(("NOT_ASSESSED", "NOT_ASSESSED")) == 114)
+      and tally.get(("NOT_ASSESSED", "HUMAN_REVIEW")) == 114)
 check("no 'approved/denied' wording in anything the agent writes", not bad_words)
 check("every cited chunk appears in the retrieved policy (all claims)", not bad_cites)
 for k, v in sorted(tally.items()):
