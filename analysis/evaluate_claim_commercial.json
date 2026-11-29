@@ -13,7 +13,7 @@
     "diagnosis_code": "M53.0",
     "conservative_treatment_weeks": 12,
     "red_flag_present": false,
-    "place_of_service": null
+    "place_of_service": "outpatient_imaging"
   },
   "rules": [
     {
@@ -82,7 +82,7 @@
   "routing": "READY_TO_SUBMIT",
   "admin": {
     "billing_code": "72148",
-    "place_of_service": null,
+    "place_of_service": "outpatient_imaging",
     "auth_duration": {
       "value": "60 days",
       "basis": "team_assumption"
