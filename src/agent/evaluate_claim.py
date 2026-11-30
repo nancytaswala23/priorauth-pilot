@@ -252,18 +252,18 @@ def mark_not_assessed(result, policy, group):
         reason = policy.get("reason") or ("not_in_library" if "not in our policy library" in (policy.get("message") or "")
                                           else "no_policy_for_payer_region")
         if reason == "not_in_library":
-            result.update(decision=NOT_ASSESSED, routing=HUMAN_REVIEW,
-                          decision_reason=f"Not assessed: procedure {code} is not in our policy library, so it may "
+            result.update(assessment=NOT_ASSESSED, routing=HUMAN_REVIEW,
+                          assessment_reason=f"Not assessed: procedure {code} is not in our policy library, so it may "
                                           f"not require prior authorization. Routed to a person to confirm.")
         else:
             why = (policy.get("message") or "No policy found.").replace(" Route to human review.", "").strip()
-            result.update(decision=NOT_ASSESSED, routing=HUMAN_REVIEW,
-                          decision_reason=f"Not assessed: {why} Routed to a human, because a missing policy is never "
+            result.update(assessment=NOT_ASSESSED, routing=HUMAN_REVIEW,
+                          assessment_reason=f"Not assessed: {why} Routed to a human, because a missing policy is never "
                                           f"read as 'no requirements'.")
         return True
     if group is None:
-        result.update(decision=NOT_ASSESSED, routing=HUMAN_REVIEW,
-                      decision_reason=f"Not assessed: a policy was found, but no rules are defined for procedure "
+        result.update(assessment=NOT_ASSESSED, routing=HUMAN_REVIEW,
+                      assessment_reason=f"Not assessed: a policy was found, but no rules are defined for procedure "
                                       f"{code}. Routed to a human.")
         return True
     return False
@@ -396,7 +396,7 @@ def _decide(result, cfg, group, payer):
         if result["not_evaluated"]:
             text += " Some policy items could not be checked with our data (listed below)."
         decision, routing = MEETS, READY_TO_SUBMIT
-    result.update(decision=decision, routing=routing, decision_reason=text)
+    result.update(assessment=decision, routing=routing, assessment_reason=text)
 
 
 def _admin(code, place_of_service, group, policy):
