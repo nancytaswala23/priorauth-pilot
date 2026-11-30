@@ -25,3 +25,7 @@ __pycache__/
 data/index/
 data/submissions.json
 .venv/
+
+.DS_Store
+analysis/llm_usage_log.csv
+data/submissions.json

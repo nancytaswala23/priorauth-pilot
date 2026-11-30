@@ -39,6 +39,7 @@ def scratch():
     con = sqlite3.connect(":memory:")
     pat = pd.read_csv(ROOT / "data" / "patients_sample.csv")
     clm = pd.read_csv(ROOT / "data" / "claims_sample.csv")
+    clm = clm[clm["claim_id"] <= "C10312"]          # only the original 313 claims, so the tests do not change when the data grows
     pat = pd.concat([pat, pd.DataFrame([
         {"patient_id": "P9000", "age": 16, "gender": "F", "state": "CA", "insurance": "SampleCommercial", "created_at": "2026-01-01"},
         {"patient_id": "P9001", "age": 60, "gender": "M", "state": "CA", "insurance": "Medicare", "created_at": "2026-01-01"}])], ignore_index=True)
@@ -183,6 +184,23 @@ out = et.format_latency(rep)
 check("the report prints a table with median and p95 and points to Yashasvi's measured LLM letter times",
       "median ms" in out and "whole assessment" in out and "letter_eval.txt" in out)
 check("percentile is right", et.percentile([1, 2, 3, 4, 5], 0.5) == 3 and abs(et.percentile([1, 2, 3, 4, 5], 0.95) - 4.8) < 1e-9)
+
+# ------------------------------------------------------------------ CSV mode (when the database file is out of date)
+print("\n== PA_USE_CSV=1 reads the data CSVs instead of the database file")
+os.environ["PA_USE_CSV"] = "1"
+try:
+    csv_con, csv_kind = et.open_db()
+    n_csv = sum(1 for _ in open(ROOT / "data" / "claims_sample.csv", encoding="utf-8-sig")) - 1
+    check("open_db() reads the CSVs and says so", csv_kind == "csv" and csv_con.execute("SELECT COUNT(*) FROM claims").fetchone()[0] == n_csv)
+    has_cc = (ROOT / "data" / "claim_clinical_sample.csv").exists()
+    try:
+        csv_con.execute("SELECT COUNT(*) FROM claim_clinical")
+        loaded = True
+    except Exception:  # noqa: BLE001
+        loaded = False
+    check("claim_clinical is loaded when its CSV exists", loaded == has_cc)
+finally:
+    del os.environ["PA_USE_CSV"]
 
 # ------------------------------------------------------------------ the command line, on the real data (read-only)
 print("\n== Command line")

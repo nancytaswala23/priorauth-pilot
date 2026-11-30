@@ -19,6 +19,7 @@ import argparse
 import csv
 import hashlib
 import json
+import os
 import random
 import re
 import sqlite3
@@ -51,19 +52,30 @@ SHEET_FACT_COLUMNS = ["claim_id", "procedure_code", "procedure_name", "payer", "
 
 
 # ================================================================== database
+def csv_db():
+    """The data CSVs loaded into an in-memory SQLite copy: patients, claims, claim_clinical and procedures if present."""
+    import pandas as pd
+    con = sqlite3.connect(":memory:")
+    for table, name in (("patients", "patients_sample.csv"), ("claims", "claims_sample.csv"),
+                        ("claim_clinical", "claim_clinical_sample.csv"), ("procedures", "procedures_sample.csv")):
+        f = REPO_ROOT / "data" / name
+        if f.exists():
+            pd.read_csv(f).to_sql(table, con, index=False)
+    return con
+
+
 def open_db():
-    """The real DuckDB file, READ-ONLY; otherwise the CSVs in an in-memory SQLite copy. Returns (con, kind)."""
+    """The real DuckDB file, READ-ONLY; otherwise the data CSVs in memory. Returns (con, kind).
+    Set PA_USE_CSV=1 to read the CSVs even when the DuckDB file exists (useful when the database file is out of date)."""
+    if os.environ.get("PA_USE_CSV") == "1":
+        return csv_db(), "csv"
     try:
         import duckdb
         if ev.DB_PATH.exists():
             return duckdb.connect(str(ev.DB_PATH), read_only=True), "duckdb"
     except ImportError:
         pass
-    con = sqlite3.connect(":memory:")
-    import pandas as pd
-    pd.read_csv(REPO_ROOT / "data" / "patients_sample.csv").to_sql("patients", con, index=False)
-    pd.read_csv(REPO_ROOT / "data" / "claims_sample.csv").to_sql("claims", con, index=False)
-    return con, "sqlite"
+    return csv_db(), "sqlite"
 
 
 def all_claims(con):

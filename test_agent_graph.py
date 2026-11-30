@@ -47,7 +47,9 @@ def scratch_copy():
     import pandas as pd
     c = sqlite3.connect(":memory:")
     pd.read_csv(ROOT / "data" / "patients_sample.csv").to_sql("patients", c, index=False)
-    pd.read_csv(ROOT / "data" / "claims_sample.csv").to_sql("claims", c, index=False)
+    claims = pd.read_csv(ROOT / "data" / "claims_sample.csv")
+    claims = claims[claims["claim_id"] <= "C10312"].drop(columns=["place_of_service"], errors="ignore")   # the original 313; tests add what they need
+    claims.to_sql("claims", c, index=False)
     return c
 
 
@@ -86,7 +88,7 @@ for cid in ids:
     if not same:
         diff.append(cid)
     paths[tuple(nodes(st))] = paths.get(tuple(nodes(st)), 0) + 1
-check(f"all {len(ids)} claims run without error", not errors and len(ids) == 313)
+check(f"all {len(ids)} claims run without error", not errors)
 check("decision, reason, routing, rules, admin, policy: identical to evaluate_claim() for every claim", not diff)
 for path, n in sorted(paths.items(), key=lambda x: -x[1]):
     print(f"      {n:4} claims took: {' > '.join(path)}")

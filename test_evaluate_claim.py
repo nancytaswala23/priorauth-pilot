@@ -144,7 +144,7 @@ check("the missing rule lists its missing fields", rule(miss, R1)["result"] == "
 
 print("\n== Whole dataset: every claim runs, wording and citations hold")
 ids = [r[0] for r in con.execute("SELECT claim_id FROM claims ORDER BY claim_id").fetchall()]
-tally, bad_words, bad_cites, errors = {}, [], [], []
+tally, real_orig_tally, bad_words, bad_cites, errors = {}, {}, [], [], []     # real_orig_tally: the first 313 claims on the real data (shown, not asserted)
 for cid in ids:
     try:
         r = ev.evaluate_claim(cid, con=con)
@@ -152,28 +152,67 @@ for cid in ids:
         errors.append((cid, repr(e)))
         continue
     tally[(r["decision"], r["routing"])] = tally.get((r["decision"], r["routing"]), 0) + 1
+    if cid <= "C10312":
+        real_orig_tally[(r["decision"], r["routing"])] = real_orig_tally.get((r["decision"], r["routing"]), 0) + 1
     agent_output = {k: v for k, v in r.items() if k != "policy"}   # policy text is quoted, not agent wording
     if re.search(r"\b(approved?|denied|denies|denial)\b", json.dumps(agent_output, default=str), re.I):
         bad_words.append(cid)
     if r["warnings"]:
         bad_cites.append(cid)
-check(f"all {len(ids)} claims evaluated without error", not errors and len(ids) == 313)
-check("today's data: 127 meet, 72 do not meet, 114 office visits not assessed and sent to a person (changes once Nancy's data lands)",
-      tally.get(("MEETS_CRITERIA", "READY_TO_SUBMIT")) == 127
-      and tally.get(("DOES_NOT_MEET_CRITERIA", "HUMAN_REVIEW")) == 72
-      and tally.get(("NOT_ASSESSED", "HUMAN_REVIEW")) == 114)
+check(f"all {len(ids)} claims evaluated without error", not errors)
+ORIGINAL_313_FINGERPRINT = "fb4e277570a345a7831ae9490bb1a46414597102d27b0417b407fa665a8e36c2"
+
+
+def fingerprint(rows):
+    """A fingerprint of the original claims' key columns, the same whether they come from DuckDB, SQLite or a CSV."""
+    import hashlib
+    parts = []
+    for cid, pid, code, dx, dos, weeks, rf in rows:
+        d = dos.isoformat() if hasattr(dos, "isoformat") else str(dos)
+        parts.append("|".join([str(cid), str(pid), str(code), str(dx), d[:10], str(int(weeks)) if weeks is not None else "",
+                               "T" if ev._to_bool(rf) else "F"]))
+    return hashlib.sha256("\n".join(parts).encode()).hexdigest()
+
+
+real_rows = con.execute("SELECT claim_id, patient_id, procedure_code, diagnosis_code, date_of_service, conservative_treatment_weeks, "
+                        "red_flag_present FROM claims WHERE claim_id <= 'C10312' ORDER BY claim_id").fetchall()
+check("the original 313 claims (C10000 to C10312) are unchanged in the data: Nancy appended, did not regenerate",
+      len(real_rows) == 313 and fingerprint(real_rows) == ORIGINAL_313_FINGERPRINT)
+
+# The decisions for the original 313 are checked on a copy that holds ONLY those claims, so new data cannot change them
+# (a new claim dated earlier than an old one adds to that patient's diagnosis history, which is real behavior).
+import sqlite3
+import pandas as pd
+_o = sqlite3.connect(":memory:")
+pd.read_csv(ROOT / "data" / "patients_sample.csv").to_sql("patients", _o, index=False)
+_c = pd.read_csv(ROOT / "data" / "claims_sample.csv")
+_c[_c["claim_id"] <= "C10312"].drop(columns=["place_of_service"], errors="ignore").to_sql("claims", _o, index=False)
+orig_tally = {}
+for (_cid,) in _o.execute("SELECT claim_id FROM claims ORDER BY claim_id").fetchall():
+    _r = ev.evaluate_claim(_cid, con=_o)
+    orig_tally[(_r["decision"], _r["routing"])] = orig_tally.get((_r["decision"], _r["routing"]), 0) + 1
+check("the original 313 claims still give 127 meet, 72 do not meet, 114 office visits not assessed and sent to a person",
+      orig_tally.get(("MEETS_CRITERIA", "READY_TO_SUBMIT")) == 127
+      and orig_tally.get(("DOES_NOT_MEET_CRITERIA", "HUMAN_REVIEW")) == 72
+      and orig_tally.get(("NOT_ASSESSED", "HUMAN_REVIEW")) == 114)
+print(f"      (on the real data the same 313 claims now give: {dict(sorted(real_orig_tally.items()))}; "
+      "they can differ because new claims add to a patient's diagnosis history)")
 check("no 'approved/denied' wording in anything the agent writes", not bad_words)
 check("every cited chunk appears in the retrieved policy (all claims)", not bad_cites)
 for k, v in sorted(tally.items()):
     print(f"      {k[0]:24} {k[1]:22} {v}")
 
-adir = ROOT / "analysis"
-adir.mkdir(exist_ok=True)
-for name, fname in [("john", "evaluate_claim_john"), ("red_flag_commercial", "evaluate_claim_red_flag"),
-                    ("commercial", "evaluate_claim_commercial"), ("medicare_john", "evaluate_claim_medicare"),
-                    ("no_policy", "evaluate_claim_no_policy")]:
-    (adir / f"{fname}.json").write_text(json.dumps(out[name], indent=2, default=str), encoding="utf-8")
-print("\nSaved sample outputs to analysis/evaluate_claim_*.json")
+if "--save-samples" in sys.argv:
+    adir = ROOT / "analysis"
+    adir.mkdir(exist_ok=True)
+    for name, fname in [("john", "evaluate_claim_john"), ("red_flag_commercial", "evaluate_claim_red_flag"),
+                        ("commercial", "evaluate_claim_commercial"), ("medicare_john", "evaluate_claim_medicare"),
+                        ("no_policy", "evaluate_claim_no_policy")]:
+        (adir / f"{fname}.json").write_text(json.dumps(out[name], indent=2, default=str), encoding="utf-8")
+    print("\nSaved sample outputs to analysis/evaluate_claim_*.json")
+else:
+    print("\n(The sample outputs in analysis/ were NOT rewritten, so git stays clean. "
+          "Run with --save-samples when you want to refresh them.)")
 
 print("\nFAILED:" if FAILED else "\nALL CHECKS PASSED")
 for f in FAILED:

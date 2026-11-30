@@ -1,0 +1,75 @@
+claim_id,group,expected,what_it_tests
+C10530,total knee,MEETS_CRITERIA,meets all three rules
+C10532,total knee,MEETS_CRITERIA,meets all three rules
+C10534,total knee,MEETS_CRITERIA,meets all three rules
+C10536,total knee,MEETS_CRITERIA,meets all three rules (BMI 38 with counseling)
+C10538,total knee,MEETS_CRITERIA,meets all three rules
+C10540,total knee,MEETS_CRITERIA,meets all three rules
+C10542,total knee,MEETS_CRITERIA,meets all three rules
+C10544,total knee,MEETS_CRITERIA,meets all three rules (BMI 38 with counseling)
+C10546,total knee,MEETS_CRITERIA,meets all three rules
+C10548,total knee,MEETS_CRITERIA,meets all three rules
+C10550,total knee,MEETS_CRITERIA,meets all three rules
+C10552,total knee,fails only tka_r1,changes only xray_oa_severity to moderate
+C10554,total knee,fails only tka_r1,changes only xray_oa_severity to mild
+C10556,total knee,fails only tka_r2,changes only weeks to 10
+C10558,total knee,fails only tka_r2,changes only weeks to 5
+C10560,total knee,fails only tka_r2,changes only functional_limitation to False
+C10562,total knee,fails only tka_r2,changes only functional_limitation to False
+C10564,total knee,fails only tka_r2,changes only bmi to 38
+C10566,total knee,fails only tka_r2,changes only bmi to 42
+C10568,total knee,fails only tka_r3,changes only active_infection to True
+C10570,total knee,fails only tka_r3,changes only active_infection to True
+C10572,total knee,fails only tka_r3,changes only active_infection to True
+C10574,back injection,MEETS_CRITERIA,meets all three rules (first injection)
+C10576,back injection,MEETS_CRITERIA,meets all three rules (first injection)
+C10578,back injection,MEETS_CRITERIA,meets all three rules (first injection)
+C10580,back injection,MEETS_CRITERIA,meets all three rules (first injection)
+C10582,back injection,MEETS_CRITERIA,meets all three rules (first injection)
+C10584,back injection,MEETS_CRITERIA,meets all three rules (first injection)
+C10586,back injection,MEETS_CRITERIA,meets all three rules (first injection)
+C10588,back injection,MEETS_CRITERIA,meets all three rules (first injection)
+C10590,back injection,MEETS_CRITERIA,meets all three rules (first injection)
+C10592,back injection,MEETS_CRITERIA,meets all three rules (repeat after 50%+ relief for 3+ months)
+C10594,back injection,MEETS_CRITERIA,meets all three rules (repeat after 50%+ relief for 3+ months)
+C10596,back injection,MEETS_CRITERIA,meets all three rules (repeat after 50%+ relief for 3+ months)
+C10598,back injection,MEETS_CRITERIA,meets all three rules (repeat after 50%+ relief for 3+ months)
+C10600,back injection,MEETS_CRITERIA,meets all three rules (repeat after 50%+ relief for 3+ months)
+C10602,back injection,MEETS_CRITERIA,meets all three rules (repeat after 50%+ relief for 3+ months)
+C10604,back injection,MEETS_CRITERIA,meets all three rules (repeat after 50%+ relief for 3+ months)
+C10606,back injection,MEETS_CRITERIA,meets all three rules (repeat after 50%+ relief for 3+ months)
+C10608,back injection,MEETS_CRITERIA,meets all three rules (repeat after 50%+ relief for 3+ months)
+C10610,back injection,fails only esi_r1,changes only radiculopathy to False
+C10612,back injection,fails only esi_r2,changes only weeks to 2
+C10614,back injection,fails only esi_r2,changes only functional_limitation to False
+C10616,back injection,fails only esi_r2,changes only imaging_guidance to False
+C10618,back injection,fails only esi_r2,changes only active_rehab to False
+C10620,back injection,fails only esi_r3,repeat injection after only 30% relief
+C10622,back injection,fails only esi_r1,changes only radiculopathy to False
+C10624,back injection,fails only esi_r2,changes only weeks to 2
+C10626,back injection,fails only esi_r2,changes only functional_limitation to False
+C10628,back injection,fails only esi_r2,changes only imaging_guidance to False
+C10630,back injection,fails only esi_r2,changes only active_rehab to False
+C10632,back injection,fails only esi_r3,repeat injection with 4 sessions already in 12 months
+C10634,back injection,fails only esi_r1,changes only radiculopathy to False
+C10636,back injection,fails only esi_r2,changes only weeks to 2
+C10638,back injection,fails only esi_r2,changes only functional_limitation to False
+C10640,back injection,fails only esi_r2,changes only imaging_guidance to False
+C10642,back injection,fails only esi_r2,changes only active_rehab to False
+C10644,back injection,fails only esi_r3,repeat injection after only 30% relief
+C10646,CPAP,MEETS_CRITERIA,AHI 22 (15 or more)
+C10648,CPAP,MEETS_CRITERIA,AHI 10 with daytime sleepiness
+C10650,CPAP,MEETS_CRITERIA,"AHI 22, day 120, adherent"
+C10652,CPAP,MEETS_CRITERIA,AHI 12 with a heart or blood-pressure condition
+C10654,CPAP,MEETS_CRITERIA,AHI 22 (15 or more)
+C10656,CPAP,MEETS_CRITERIA,AHI 10 with daytime sleepiness
+C10658,CPAP,MEETS_CRITERIA,"AHI 22, day 120, adherent"
+C10660,CPAP,MEETS_CRITERIA,AHI 12 with a heart or blood-pressure condition
+C10662,CPAP,fails only cpap_r1,AHI 3 even with sleepiness (changes only AHI)
+C10664,CPAP,fails only cpap_r1,AHI 3 even with sleepiness (changes only AHI)
+C10666,CPAP,fails only cpap_r1,AHI 3 even with sleepiness (changes only AHI)
+C10668,CPAP,fails only cpap_r1,AHI 10 without sleepiness or a heart condition
+C10670,CPAP,fails only cpap_r1,AHI 10 without sleepiness or a heart condition
+C10672,CPAP,fails only cpap_r1,AHI 10 without sleepiness or a heart condition
+C10674,CPAP,fails only cpap_r2,"AHI 22, day 120, not adherent"
+C10676,CPAP,fails only cpap_r2,"AHI 22, day 120, not adherent"
