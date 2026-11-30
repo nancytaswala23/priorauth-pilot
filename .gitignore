@@ -17,3 +17,11 @@ test_demo_cases.py
 
 # Local database (rebuild from CSV)
 priorauth.duckdb
+
+# Secrets, caches and local files
+.env
+__pycache__/
+*.pyc
+data/index/
+data/submissions.json
+.venv/
