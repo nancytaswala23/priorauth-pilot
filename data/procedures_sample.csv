@@ -1,8 +1,18 @@
 procedure_code,name,category,cost
 72148,Lumbar MRI without contrast,imaging,1200
 72149,Lumbar MRI with contrast,imaging,1500
-72158,"Lumbar MRI without contrast, 3D",imaging,1300
+72158,Lumbar MRI without and with contrast,imaging,1300
 27447,Total Knee Arthroplasty,surgical,35000
 62323,Lumbar Epidural Steroid Injection,interventional,2500
 64483,Epidural Injection - Lumbar,interventional,2500
 E0601,Continuous Positive Airway Pressure (CPAP),DME,1500
+72141,Cervical spine MRI without contrast,imaging,1100
+73721,Knee MRI without contrast,imaging,1000
+70551,Brain MRI without contrast,imaging,1200
+70553,Brain MRI without and with contrast,imaging,1600
+95806,Home sleep apnea test,diagnostic,300
+G0399,Home sleep apnea test,diagnostic,300
+95810,Attended sleep study,diagnostic,1500
+95811,Attended sleep study with CPAP titration,diagnostic,1800
+99213,"Office visit, established patient",office visit,120
+99214,"Office visit, established patient",office visit,180
