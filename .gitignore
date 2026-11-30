@@ -1,9 +1,19 @@
-.DS_Store
-__pycache__/
-*.pyc
-data/index/
-__pycache__/
-.env
+﻿# Logs
+logs/
+*.log
 
-analysis/llm_usage_log.csv
-data/submissions.json
+# DBT artifacts
+target/
+dbt_packages/
+
+# Backup files
+*.bak
+
+# Scratch/debug files
+build_test_cases.py
+check_*.py
+export_*.py
+test_demo_cases.py
+
+# Local database (rebuild from CSV)
+priorauth.duckdb
