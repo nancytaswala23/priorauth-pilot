@@ -1,0 +1,27 @@
+============================================================
+LETTER EVALUATION
+============================================================
+Claims assessed: 648   decisions: DOES_NOT_MEET_CRITERIA=365, MEETS_CRITERIA=180, NOT_ASSESSED=72, NEEDS_DOCS=31
+Letters drafted: 50 (MEETS_CRITERIA / NEEDS_DOCS only)
+
+Check pass rate              final letter
+  billing_code_present         50/50 (100%)    
+  place_of_service_present     50/50 (100%)    
+  auth_duration_present        50/50 (100%)    
+  follow_up_present            50/50 (100%)    
+  citations_valid              50/50 (100%)    
+  no_invented_numbers          50/50 (100%)    
+  no_decision_language         50/50 (100%)    
+  assumptions_labeled          50/50 (100%)    
+  policy_sections_cited        50/50 (100%)    
+  documentation_complete       50/50 (100%)    
+
+All checks passed, by procedure group (final letter)
+  brain MRI          10/10 (100%)
+  cervical MRI       10/10 (100%)
+  knee MRI           10/10 (100%)
+  lumbar MRI         10/10 (100%)
+  sleep testing      10/10 (100%)
+
+Time per letter:     mean 0.00s  median 0.00s  max 0.01s
+Time per assessment: mean 0.059s  median 0.057s
