@@ -1,4 +1,4 @@
-"""
+﻿"""
 evaluate_claim() -- the agent's assessment of one claim (owner: Rekha)
 
     from evaluate_claim import evaluate_claim
@@ -237,7 +237,7 @@ def start_result(case, policy, cfg):
                    "conservative_treatment_weeks": env["conservative_treatment_weeks"],
                    "red_flag_present": env["red_flag_present"], "place_of_service": pos},
         "rules": [], "not_evaluated": [], "warnings": [], "review_flags": [],
-        "decision": None, "decision_reason": "", "routing": None,
+        "decision": None, "assessment_reason": "", "routing": None,
         "admin": _admin(code, pos, group, policy), "policy": policy,
     }
     return result, group, env
@@ -466,7 +466,7 @@ def evaluate_claim(claim_id, con=None):
             opened.close()
     if case is None:
         return {"claim_id": claim_id, "decision": NOT_ASSESSED, "routing": HUMAN_REVIEW,
-                "decision_reason": f"Not assessed: claim {claim_id} was not found in the database.",
+                "assessment_reason": f"Not assessed: claim {claim_id} was not found in the database.",
                 "rules": [], "not_evaluated": [], "warnings": [], "admin": {}, "inputs": {},
                 "policy": {"found": False}}
     policy = _import_retrieve_policy()(case["procedure_code"], case["payer"], case["state"])
@@ -476,3 +476,4 @@ def evaluate_claim(claim_id, con=None):
 if __name__ == "__main__":
     import json
     print(json.dumps(evaluate_claim(sys.argv[1] if len(sys.argv) > 1 else "C10001"), indent=2, default=str))
+
