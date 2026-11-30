@@ -1,0 +1,902 @@
+[0m12:27:02.169294 [debug] [MainThread]: Sending event: {'category': 'dbt', 'action': 'invocation', 'label': 'start', 'context': [<snowplow_tracker.self_describing_json.SelfDescribingJson object at 0x000002EE5FB90D70>, <snowplow_tracker.self_describing_json.SelfDescribingJson object at 0x000002EE5D8F07D0>, <snowplow_tracker.self_describing_json.SelfDescribingJson object at 0x000002EE62453890>]}
+
+
+============================== 12:27:02.175562 | ade267be-ae6e-4371-9011-78af48952652 ==============================
+[0m12:27:02.175562 [info ] [MainThread]: Running with dbt=1.13.0-b1
+[0m12:27:02.176217 [debug] [MainThread]: running dbt with arguments {'maximum_seed_size_mib': '1', 'no_print': 'None', 'static_parser': 'True', 'target_path': 'None', 'warn_error_options': 'WarnErrorOptionsV2(error=[], warn=[], silence=[])', 'version_check': 'True', 'printer_width': '80', 'write_json': 'True', 'empty': 'None', 'log_cache_events': 'False', 'introspect': 'True', 'cache_selected_only': 'False', 'log_format': 'default', 'debug': 'False', 'fail_fast': 'False', 'partial_parse': 'True', 'send_anonymous_usage_stats': 'True', 'quiet': 'False', 'warn_error': 'None', 'profiles_dir': 'C:\\Users\\taswa\\.dbt', 'indirect_selection': 'eager', 'hints_enabled': 'True', 'use_colors': 'True', 'use_experimental_parser': 'False', 'invocation_command': 'dbt debug', 'log_path': 'C:\\Users\\taswa\\priorauth-pilot\\logs'}
+[0m12:27:02.176738 [debug] [MainThread]: Tracking: tracking
+[0m12:27:02.200606 [info ] [MainThread]: dbt version: 1.13.0-b1
+[0m12:27:02.201152 [info ] [MainThread]: python version: 3.14.2
+[0m12:27:02.201559 [info ] [MainThread]: python path: C:\Python314\python.exe
+[0m12:27:02.201938 [info ] [MainThread]: os info: Windows-11-10.0.26200-SP0
+[0m12:27:02.202346 [info ] [MainThread]: Using profiles dir at C:\Users\taswa\.dbt
+[0m12:27:02.202673 [info ] [MainThread]: Using profiles.yml file at C:\Users\taswa\.dbt\profiles.yml
+[0m12:27:02.203001 [info ] [MainThread]: Using dbt_project.yml file at C:\Users\taswa\priorauth-pilot\dbt_project.yml
+[0m12:27:02.208595 [warn ] [MainThread]: [[33mWARNING[0m]: Deprecated functionality
+The `data-paths` config has been renamed to `seed-paths`. Please update your
+`dbt_project.yml` configuration to reflect this change.
+[0m12:27:02.209165 [debug] [MainThread]: Sending event: {'category': 'dbt', 'action': 'deprecation', 'label': 'ade267be-ae6e-4371-9011-78af48952652', 'property_': 'warn', 'context': [<snowplow_tracker.self_describing_json.SelfDescribingJson object at 0x000002EE625EC050>]}
+[0m12:27:02.322650 [info ] [MainThread]: Configuration:
+[0m12:27:02.323355 [info ] [MainThread]:   profiles.yml file [[31mERROR not found[0m]
+[0m12:27:02.323842 [info ] [MainThread]:   dbt_project.yml file [[32mOK found and valid[0m]
+[0m12:27:02.324215 [info ] [MainThread]: Required dependencies:
+[0m12:27:02.324595 [debug] [MainThread]: Executing "git --help"
+[0m12:27:02.368060 [debug] [MainThread]: STDOUT: "b"usage: git [-v | --version] [-h | --help] [-C <path>] [-c <name>=<value>]\n           [--exec-path[=<path>]] [--html-path] [--man-path] [--info-path]\n           [-p | --paginate | -P | --no-pager] [--no-replace-objects] [--no-lazy-fetch]\n           [--no-optional-locks] [--no-advice] [--bare] [--git-dir=<path>]\n           [--work-tree=<path>] [--namespace=<name>] [--config-env=<name>=<envvar>]\n           <command> [<args>]\n\nThese are common Git commands used in various situations:\n\nstart a working area (see also: git help tutorial)\n   clone     Clone a repository into a new directory\n   init      Create an empty Git repository or reinitialize an existing one\n\nwork on the current change (see also: git help everyday)\n   add       Add file contents to the index\n   mv        Move or rename a file, a directory, or a symlink\n   restore   Restore working tree files\n   rm        Remove files from the working tree and from the index\n\nexamine the history and state (see also: git help revisions)\n   bisect    Use binary search to find the commit that introduced a bug\n   diff      Show changes between commits, commit and working tree, etc\n   grep      Print lines matching a pattern\n   log       Show commit logs\n   show      Show various types of objects\n   status    Show the working tree status\n\ngrow, mark and tweak your common history\n   branch    List, create, or delete branches\n   commit    Record changes to the repository\n   merge     Join two or more development histories together\n   rebase    Reapply commits on top of another base tip\n   reset     Reset current HEAD to the specified state\n   switch    Switch branches\n   tag       Create, list, delete or verify a tag object signed with GPG\n\ncollaborate (see also: git help workflows)\n   fetch     Download objects and refs from another repository\n   pull      Fetch from and integrate with another repository or a local branch\n   push      Update remote refs along with associated objects\n\n'git help -a' and 'git help -g' list available subcommands and some\nconcept guides. See 'git help <command>' or 'git help <concept>'\nto read about a specific subcommand or concept.\nSee 'git help git' for an overview of the system.\n""
+[0m12:27:02.368543 [debug] [MainThread]: STDERR: "b''"
+[0m12:27:02.368902 [info ] [MainThread]:  - git [[32mOK found[0m]
+
+[0m12:27:02.369238 [info ] [MainThread]: Connection test skipped since no profile was found
+[0m12:27:02.369607 [info ] [MainThread]: [31m1 check failed:[0m
+[0m12:27:02.369961 [info ] [MainThread]: dbt looked for a profiles.yml file in C:\Users\taswa\.dbt\profiles.yml, but did
+not find one. For more information on configuring your profile, consult the
+documentation:
+
+https://docs.getdbt.com/docs/configure-your-profile
+
+
+[0m12:27:02.370505 [warn ] [MainThread]: [[33mWARNING[0m][DeprecationsSummary]: Deprecated functionality
+Summary of encountered deprecations:
+- ConfigDataPathDeprecation: 1 occurrence
+To see all deprecation instances instead of just the first occurrence of each,
+run command again with the `--show-all-deprecations` flag. You may also need to
+run with `--no-partial-parse` as some deprecations are only encountered during
+parsing.
+[0m12:27:02.371274 [debug] [MainThread]: Command `dbt debug` failed at 12:27:02.371176 after 0.38 seconds
+[0m12:27:02.371600 [debug] [MainThread]: Sending event: {'category': 'dbt', 'action': 'invocation', 'label': 'end', 'context': [<snowplow_tracker.self_describing_json.SelfDescribingJson object at 0x000002EE5F41D8C0>, <snowplow_tracker.self_describing_json.SelfDescribingJson object at 0x000002EE6075B240>, <snowplow_tracker.self_describing_json.SelfDescribingJson object at 0x000002EE625E0C50>]}
+[0m12:27:02.371927 [debug] [MainThread]: Flushing usage events
+[0m12:27:03.178343 [debug] [MainThread]: An error was encountered while trying to flush usage events
+[0m12:31:16.732148 [debug] [MainThread]: Sending event: {'category': 'dbt', 'action': 'invocation', 'label': 'start', 'context': [<snowplow_tracker.self_describing_json.SelfDescribingJson object at 0x0000022202AE0D70>, <snowplow_tracker.self_describing_json.SelfDescribingJson object at 0x00000222008B0910>, <snowplow_tracker.self_describing_json.SelfDescribingJson object at 0x000002220538F890>]}
+
+
+============================== 12:31:16.737476 | 324be8e7-0ae8-4df0-bc89-6f7ea9ea819e ==============================
+[0m12:31:16.737476 [info ] [MainThread]: Running with dbt=1.13.0-b1
+[0m12:31:16.738007 [debug] [MainThread]: running dbt with arguments {'maximum_seed_size_mib': '1', 'no_print': 'None', 'static_parser': 'True', 'target_path': 'None', 'warn_error_options': 'WarnErrorOptionsV2(error=[], warn=[], silence=[])', 'version_check': 'True', 'printer_width': '80', 'write_json': 'True', 'empty': 'None', 'log_cache_events': 'False', 'introspect': 'True', 'cache_selected_only': 'False', 'log_format': 'default', 'debug': 'False', 'fail_fast': 'False', 'profiles_dir': 'C:\\Users\\taswa\\.dbt', 'send_anonymous_usage_stats': 'True', 'quiet': 'False', 'warn_error': 'None', 'partial_parse': 'True', 'indirect_selection': 'eager', 'hints_enabled': 'True', 'invocation_command': 'dbt debug', 'use_experimental_parser': 'False', 'use_colors': 'True', 'log_path': 'C:\\Users\\taswa\\priorauth-pilot\\logs'}
+[0m12:31:16.738424 [debug] [MainThread]: Tracking: tracking
+[0m12:31:16.763897 [info ] [MainThread]: dbt version: 1.13.0-b1
+[0m12:31:16.764411 [info ] [MainThread]: python version: 3.14.2
+[0m12:31:16.764764 [info ] [MainThread]: python path: C:\Python314\python.exe
+[0m12:31:16.765089 [info ] [MainThread]: os info: Windows-11-10.0.26200-SP0
+[0m12:31:19.366019 [debug] [MainThread]: Snowflake adapter: Setting snowflake.connector to ERROR (file logging only)
+[0m12:31:19.366909 [debug] [MainThread]: Snowflake adapter: Setting botocore to ERROR (file logging only)
+[0m12:31:19.367187 [debug] [MainThread]: Snowflake adapter: Setting boto3 to ERROR (file logging only)
+[0m12:31:21.351822 [info ] [MainThread]: Using profiles dir at C:\Users\taswa\.dbt
+[0m12:31:21.352419 [info ] [MainThread]: Using profiles.yml file at C:\Users\taswa\.dbt\profiles.yml
+[0m12:31:21.352885 [info ] [MainThread]: Using dbt_project.yml file at C:\Users\taswa\priorauth-pilot\dbt_project.yml
+[0m12:31:21.354396 [info ] [MainThread]: adapter type: snowflake
+[0m12:31:21.354788 [info ] [MainThread]: adapter version: 1.12.4
+[0m12:31:21.358480 [warn ] [MainThread]: [[33mWARNING[0m]: Deprecated functionality
+The `data-paths` config has been renamed to `seed-paths`. Please update your
+`dbt_project.yml` configuration to reflect this change.
+[0m12:31:21.358922 [debug] [MainThread]: Sending event: {'category': 'dbt', 'action': 'deprecation', 'label': '324be8e7-0ae8-4df0-bc89-6f7ea9ea819e', 'property_': 'warn', 'context': [<snowplow_tracker.self_describing_json.SelfDescribingJson object at 0x0000022228FED940>]}
+[0m12:31:21.504932 [info ] [MainThread]: Configuration:
+[0m12:31:21.506330 [info ] [MainThread]:   profiles.yml file [[32mOK found and valid[0m]
+[0m12:31:21.506943 [info ] [MainThread]:   dbt_project.yml file [[32mOK found and valid[0m]
+[0m12:31:21.507318 [info ] [MainThread]: Required dependencies:
+[0m12:31:21.507680 [debug] [MainThread]: Executing "git --help"
+[0m12:31:21.548695 [debug] [MainThread]: STDOUT: "b"usage: git [-v | --version] [-h | --help] [-C <path>] [-c <name>=<value>]\n           [--exec-path[=<path>]] [--html-path] [--man-path] [--info-path]\n           [-p | --paginate | -P | --no-pager] [--no-replace-objects] [--no-lazy-fetch]\n           [--no-optional-locks] [--no-advice] [--bare] [--git-dir=<path>]\n           [--work-tree=<path>] [--namespace=<name>] [--config-env=<name>=<envvar>]\n           <command> [<args>]\n\nThese are common Git commands used in various situations:\n\nstart a working area (see also: git help tutorial)\n   clone     Clone a repository into a new directory\n   init      Create an empty Git repository or reinitialize an existing one\n\nwork on the current change (see also: git help everyday)\n   add       Add file contents to the index\n   mv        Move or rename a file, a directory, or a symlink\n   restore   Restore working tree files\n   rm        Remove files from the working tree and from the index\n\nexamine the history and state (see also: git help revisions)\n   bisect    Use binary search to find the commit that introduced a bug\n   diff      Show changes between commits, commit and working tree, etc\n   grep      Print lines matching a pattern\n   log       Show commit logs\n   show      Show various types of objects\n   status    Show the working tree status\n\ngrow, mark and tweak your common history\n   branch    List, create, or delete branches\n   commit    Record changes to the repository\n   merge     Join two or more development histories together\n   rebase    Reapply commits on top of another base tip\n   reset     Reset current HEAD to the specified state\n   switch    Switch branches\n   tag       Create, list, delete or verify a tag object signed with GPG\n\ncollaborate (see also: git help workflows)\n   fetch     Download objects and refs from another repository\n   pull      Fetch from and integrate with another repository or a local branch\n   push      Update remote refs along with associated objects\n\n'git help -a' and 'git help -g' list available subcommands and some\nconcept guides. See 'git help <command>' or 'git help <concept>'\nto read about a specific subcommand or concept.\nSee 'git help git' for an overview of the system.\n""
+[0m12:31:21.549273 [debug] [MainThread]: STDERR: "b''"
+[0m12:31:21.549666 [info ] [MainThread]:  - git [[32mOK found[0m]
+
+[0m12:31:21.550031 [info ] [MainThread]: Connection:
+[0m12:31:21.550399 [info ] [MainThread]:   account: etlqikd
+[0m12:31:21.550683 [info ] [MainThread]:   user: Nancy.taswala
+[0m12:31:21.551037 [info ] [MainThread]:   database: priorauth_db
+[0m12:31:21.551324 [info ] [MainThread]:   warehouse: SNOWFLAKE_LEARNING_WH
+[0m12:31:21.551613 [info ] [MainThread]:   role: None
+[0m12:31:21.551947 [info ] [MainThread]:   schema: public
+[0m12:31:21.552263 [info ] [MainThread]:   authenticator: externalbrowser
+[0m12:31:21.552679 [info ] [MainThread]:   oauth_client_id: None
+[0m12:31:21.553032 [info ] [MainThread]:   query_tag: None
+[0m12:31:21.553403 [info ] [MainThread]:   client_session_keep_alive: False
+[0m12:31:21.553751 [info ] [MainThread]:   host: None
+[0m12:31:21.554044 [info ] [MainThread]:   port: None
+[0m12:31:21.554317 [info ] [MainThread]:   proxy_host: None
+[0m12:31:21.554586 [info ] [MainThread]:   proxy_port: None
+[0m12:31:21.554849 [info ] [MainThread]:   protocol: None
+[0m12:31:21.555123 [info ] [MainThread]:   connect_retries: 1
+[0m12:31:21.555391 [info ] [MainThread]:   connect_timeout: None
+[0m12:31:21.555673 [info ] [MainThread]:   retry_on_database_errors: False
+[0m12:31:21.555964 [info ] [MainThread]:   retry_all: False
+[0m12:31:21.556247 [info ] [MainThread]:   insecure_mode: False
+[0m12:31:21.556528 [info ] [MainThread]:   reuse_connections: True
+[0m12:31:21.556840 [info ] [MainThread]:   s3_stage_vpce_dns_name: None
+[0m12:31:21.557160 [info ] [MainThread]:   workload_identity_provider: None
+[0m12:31:21.557512 [info ] [MainThread]:   workload_identity_entra_resource: None
+[0m12:31:21.557787 [info ] [MainThread]:   platform_detection_timeout_seconds: 0.0
+[0m12:31:21.558252 [info ] [MainThread]: Registered adapter: snowflake=1.12.4
+[0m12:31:21.971637 [debug] [MainThread]: Acquiring new snowflake connection 'debug'
+[0m12:31:21.974421 [debug] [MainThread]: Using snowflake connection "debug"
+[0m12:31:21.974747 [debug] [MainThread]: On debug: select 1 as id
+[0m12:31:21.974998 [debug] [MainThread]: Opening a new connection, currently in state init
+[0m12:31:22.940951 [debug] [MainThread]: Snowflake adapter: Error running SQL: select 1 as id
+[0m12:31:22.941344 [debug] [MainThread]: Snowflake adapter: Rolling back transaction.
+[0m12:31:22.942554 [info ] [MainThread]:   Connection test: [[31mERROR[0m]
+
+[0m12:31:22.943051 [info ] [MainThread]: [31m1 check failed:[0m
+[0m12:31:22.943622 [info ] [MainThread]: dbt was unable to connect to the specified database.
+The database returned the following error:
+
+  >Database Error
+  290404 (08001): 404 Not Found: post etlqikd.snowflakecomputing.com:443/session/authenticator-request
+
+Check your database credentials and try again. For more information, visit:
+https://docs.getdbt.com/docs/configure-your-profile
+
+
+[0m12:31:22.944260 [warn ] [MainThread]: [[33mWARNING[0m][DeprecationsSummary]: Deprecated functionality
+Summary of encountered deprecations:
+- ConfigDataPathDeprecation: 1 occurrence
+To see all deprecation instances instead of just the first occurrence of each,
+run command again with the `--show-all-deprecations` flag. You may also need to
+run with `--no-partial-parse` as some deprecations are only encountered during
+parsing.
+[0m12:31:22.945498 [debug] [MainThread]: Command `dbt debug` failed at 12:31:22.945381 after 6.38 seconds
+[0m12:31:22.945835 [debug] [MainThread]: Connection 'debug' was left open.
+[0m12:31:22.946126 [debug] [MainThread]: On debug: No close available on handle
+[0m12:31:22.946482 [debug] [MainThread]: Sending event: {'category': 'dbt', 'action': 'invocation', 'label': 'end', 'context': [<snowplow_tracker.self_describing_json.SelfDescribingJson object at 0x0000022229406030>, <snowplow_tracker.self_describing_json.SelfDescribingJson object at 0x00000222296CCAF0>, <snowplow_tracker.self_describing_json.SelfDescribingJson object at 0x00000222296E2750>]}
+[0m12:31:22.946867 [debug] [MainThread]: Flushing usage events
+[0m12:31:23.363876 [debug] [MainThread]: An error was encountered while trying to flush usage events
+[0m12:32:42.473831 [debug] [MainThread]: Sending event: {'category': 'dbt', 'action': 'invocation', 'label': 'start', 'context': [<snowplow_tracker.self_describing_json.SelfDescribingJson object at 0x00000206EB520D70>, <snowplow_tracker.self_describing_json.SelfDescribingJson object at 0x00000206E92747D0>, <snowplow_tracker.self_describing_json.SelfDescribingJson object at 0x00000206EDDE3890>]}
+
+
+============================== 12:32:42.478756 | 4c79d38c-9b5b-4c7c-9179-ce93d49555a3 ==============================
+[0m12:32:42.478756 [info ] [MainThread]: Running with dbt=1.13.0-b1
+[0m12:32:42.479383 [debug] [MainThread]: running dbt with arguments {'static_parser': 'True', 'no_print': 'None', 'maximum_seed_size_mib': '1', 'warn_error_options': 'WarnErrorOptionsV2(error=[], warn=[], silence=[])', 'version_check': 'True', 'target_path': 'None', 'printer_width': '80', 'write_json': 'True', 'empty': 'None', 'log_cache_events': 'False', 'introspect': 'True', 'cache_selected_only': 'False', 'log_format': 'default', 'debug': 'False', 'fail_fast': 'False', 'partial_parse': 'True', 'send_anonymous_usage_stats': 'True', 'quiet': 'False', 'warn_error': 'None', 'profiles_dir': 'C:\\Users\\taswa\\.dbt', 'invocation_command': 'dbt debug', 'hints_enabled': 'True', 'indirect_selection': 'eager', 'use_experimental_parser': 'False', 'use_colors': 'True', 'log_path': 'C:\\Users\\taswa\\priorauth-pilot\\logs'}
+[0m12:32:42.479742 [debug] [MainThread]: Tracking: tracking
+[0m12:32:42.502190 [info ] [MainThread]: dbt version: 1.13.0-b1
+[0m12:32:42.502766 [info ] [MainThread]: python version: 3.14.2
+[0m12:32:42.503133 [info ] [MainThread]: python path: C:\Python314\python.exe
+[0m12:32:42.503455 [info ] [MainThread]: os info: Windows-11-10.0.26200-SP0
+[0m12:32:43.353955 [debug] [MainThread]: Snowflake adapter: Setting snowflake.connector to ERROR (file logging only)
+[0m12:32:43.354419 [debug] [MainThread]: Snowflake adapter: Setting botocore to ERROR (file logging only)
+[0m12:32:43.354718 [debug] [MainThread]: Snowflake adapter: Setting boto3 to ERROR (file logging only)
+[0m12:32:43.493080 [info ] [MainThread]: Using profiles dir at C:\Users\taswa\.dbt
+[0m12:32:43.493655 [info ] [MainThread]: Using profiles.yml file at C:\Users\taswa\.dbt\profiles.yml
+[0m12:32:43.494059 [info ] [MainThread]: Using dbt_project.yml file at C:\Users\taswa\priorauth-pilot\dbt_project.yml
+[0m12:32:43.495491 [info ] [MainThread]: adapter type: snowflake
+[0m12:32:43.495902 [info ] [MainThread]: adapter version: 1.12.4
+[0m12:32:43.499613 [warn ] [MainThread]: [[33mWARNING[0m]: Deprecated functionality
+The `data-paths` config has been renamed to `seed-paths`. Please update your
+`dbt_project.yml` configuration to reflect this change.
+[0m12:32:43.500048 [debug] [MainThread]: Sending event: {'category': 'dbt', 'action': 'deprecation', 'label': '4c79d38c-9b5b-4c7c-9179-ce93d49555a3', 'property_': 'warn', 'context': [<snowplow_tracker.self_describing_json.SelfDescribingJson object at 0x0000020691C89220>]}
+[0m12:32:43.639768 [info ] [MainThread]: Configuration:
+[0m12:32:43.640707 [info ] [MainThread]:   profiles.yml file [[32mOK found and valid[0m]
+[0m12:32:43.641082 [info ] [MainThread]:   dbt_project.yml file [[32mOK found and valid[0m]
+[0m12:32:43.641444 [info ] [MainThread]: Required dependencies:
+[0m12:32:43.641771 [debug] [MainThread]: Executing "git --help"
+[0m12:32:43.684776 [debug] [MainThread]: STDOUT: "b"usage: git [-v | --version] [-h | --help] [-C <path>] [-c <name>=<value>]\n           [--exec-path[=<path>]] [--html-path] [--man-path] [--info-path]\n           [-p | --paginate | -P | --no-pager] [--no-replace-objects] [--no-lazy-fetch]\n           [--no-optional-locks] [--no-advice] [--bare] [--git-dir=<path>]\n           [--work-tree=<path>] [--namespace=<name>] [--config-env=<name>=<envvar>]\n           <command> [<args>]\n\nThese are common Git commands used in various situations:\n\nstart a working area (see also: git help tutorial)\n   clone     Clone a repository into a new directory\n   init      Create an empty Git repository or reinitialize an existing one\n\nwork on the current change (see also: git help everyday)\n   add       Add file contents to the index\n   mv        Move or rename a file, a directory, or a symlink\n   restore   Restore working tree files\n   rm        Remove files from the working tree and from the index\n\nexamine the history and state (see also: git help revisions)\n   bisect    Use binary search to find the commit that introduced a bug\n   diff      Show changes between commits, commit and working tree, etc\n   grep      Print lines matching a pattern\n   log       Show commit logs\n   show      Show various types of objects\n   status    Show the working tree status\n\ngrow, mark and tweak your common history\n   branch    List, create, or delete branches\n   commit    Record changes to the repository\n   merge     Join two or more development histories together\n   rebase    Reapply commits on top of another base tip\n   reset     Reset current HEAD to the specified state\n   switch    Switch branches\n   tag       Create, list, delete or verify a tag object signed with GPG\n\ncollaborate (see also: git help workflows)\n   fetch     Download objects and refs from another repository\n   pull      Fetch from and integrate with another repository or a local branch\n   push      Update remote refs along with associated objects\n\n'git help -a' and 'git help -g' list available subcommands and some\nconcept guides. See 'git help <command>' or 'git help <concept>'\nto read about a specific subcommand or concept.\nSee 'git help git' for an overview of the system.\n""
+[0m12:32:43.685278 [debug] [MainThread]: STDERR: "b''"
+[0m12:32:43.685656 [info ] [MainThread]:  - git [[32mOK found[0m]
+
+[0m12:32:43.686014 [info ] [MainThread]: Connection:
+[0m12:32:43.686393 [info ] [MainThread]:   account: etlqikd
+[0m12:32:43.686788 [info ] [MainThread]:   user: Nancy.taswala
+[0m12:32:43.687113 [info ] [MainThread]:   database: priorauth_db
+[0m12:32:43.687390 [info ] [MainThread]:   warehouse: SNOWFLAKE_LEARNING_WH
+[0m12:32:43.687659 [info ] [MainThread]:   role: None
+[0m12:32:43.687917 [info ] [MainThread]:   schema: public
+[0m12:32:43.688173 [info ] [MainThread]:   authenticator: externalbrowser
+[0m12:32:43.688437 [info ] [MainThread]:   oauth_client_id: None
+[0m12:32:43.688691 [info ] [MainThread]:   query_tag: None
+[0m12:32:43.688968 [info ] [MainThread]:   client_session_keep_alive: False
+[0m12:32:43.689246 [info ] [MainThread]:   host: None
+[0m12:32:43.689556 [info ] [MainThread]:   port: None
+[0m12:32:43.689863 [info ] [MainThread]:   proxy_host: None
+[0m12:32:43.690132 [info ] [MainThread]:   proxy_port: None
+[0m12:32:43.690386 [info ] [MainThread]:   protocol: None
+[0m12:32:43.690635 [info ] [MainThread]:   connect_retries: 1
+[0m12:32:43.690895 [info ] [MainThread]:   connect_timeout: None
+[0m12:32:43.691153 [info ] [MainThread]:   retry_on_database_errors: False
+[0m12:32:43.691484 [info ] [MainThread]:   retry_all: False
+[0m12:32:43.691874 [info ] [MainThread]:   insecure_mode: False
+[0m12:32:43.692197 [info ] [MainThread]:   reuse_connections: True
+[0m12:32:43.692519 [info ] [MainThread]:   s3_stage_vpce_dns_name: None
+[0m12:32:43.692825 [info ] [MainThread]:   workload_identity_provider: None
+[0m12:32:43.693158 [info ] [MainThread]:   workload_identity_entra_resource: None
+[0m12:32:43.693515 [info ] [MainThread]:   platform_detection_timeout_seconds: 0.0
+[0m12:32:43.694038 [info ] [MainThread]: Registered adapter: snowflake=1.12.4
+[0m12:32:44.100766 [debug] [MainThread]: Acquiring new snowflake connection 'debug'
+[0m12:32:44.104141 [debug] [MainThread]: Using snowflake connection "debug"
+[0m12:32:44.104463 [debug] [MainThread]: On debug: select 1 as id
+[0m12:32:44.104683 [debug] [MainThread]: Opening a new connection, currently in state init
+[0m12:32:44.653652 [debug] [MainThread]: Snowflake adapter: Error running SQL: select 1 as id
+[0m12:32:44.654093 [debug] [MainThread]: Snowflake adapter: Rolling back transaction.
+[0m12:32:44.655322 [info ] [MainThread]:   Connection test: [[31mERROR[0m]
+
+[0m12:32:44.655856 [info ] [MainThread]: [31m1 check failed:[0m
+[0m12:32:44.656432 [info ] [MainThread]: dbt was unable to connect to the specified database.
+The database returned the following error:
+
+  >Database Error
+  290404 (08001): 404 Not Found: post etlqikd.snowflakecomputing.com:443/session/authenticator-request
+
+Check your database credentials and try again. For more information, visit:
+https://docs.getdbt.com/docs/configure-your-profile
+
+
+[0m12:32:44.657145 [warn ] [MainThread]: [[33mWARNING[0m][DeprecationsSummary]: Deprecated functionality
+Summary of encountered deprecations:
+- ConfigDataPathDeprecation: 1 occurrence
+To see all deprecation instances instead of just the first occurrence of each,
+run command again with the `--show-all-deprecations` flag. You may also need to
+run with `--no-partial-parse` as some deprecations are only encountered during
+parsing.
+[0m12:32:44.658190 [debug] [MainThread]: Command `dbt debug` failed at 12:32:44.658077 after 2.34 seconds
+[0m12:32:44.658498 [debug] [MainThread]: Connection 'debug' was left open.
+[0m12:32:44.658760 [debug] [MainThread]: On debug: No close available on handle
+[0m12:32:44.659047 [debug] [MainThread]: Sending event: {'category': 'dbt', 'action': 'invocation', 'label': 'end', 'context': [<snowplow_tracker.self_describing_json.SelfDescribingJson object at 0x0000020691E8E360>, <snowplow_tracker.self_describing_json.SelfDescribingJson object at 0x0000020692174D10>, <snowplow_tracker.self_describing_json.SelfDescribingJson object at 0x00000206921A6550>]}
+[0m12:32:44.659385 [debug] [MainThread]: Flushing usage events
+[0m12:32:45.083319 [debug] [MainThread]: An error was encountered while trying to flush usage events
+[0m12:33:39.702028 [debug] [MainThread]: Sending event: {'category': 'dbt', 'action': 'invocation', 'label': 'start', 'context': [<snowplow_tracker.self_describing_json.SelfDescribingJson object at 0x00000155E0260D70>, <snowplow_tracker.self_describing_json.SelfDescribingJson object at 0x00000155DDFB0910>, <snowplow_tracker.self_describing_json.SelfDescribingJson object at 0x00000155E2B1F890>]}
+
+
+============================== 12:33:39.706866 | d622660d-91b8-4916-ad83-5733b458a438 ==============================
+[0m12:33:39.706866 [info ] [MainThread]: Running with dbt=1.13.0-b1
+[0m12:33:39.707458 [debug] [MainThread]: running dbt with arguments {'maximum_seed_size_mib': '1', 'no_print': 'None', 'version_check': 'True', 'warn_error_options': 'WarnErrorOptionsV2(error=[], warn=[], silence=[])', 'target_path': 'None', 'static_parser': 'True', 'printer_width': '80', 'write_json': 'True', 'introspect': 'True', 'log_cache_events': 'False', 'empty': 'None', 'cache_selected_only': 'False', 'log_format': 'default', 'debug': 'False', 'fail_fast': 'False', 'profiles_dir': 'C:\\Users\\taswa\\.dbt', 'send_anonymous_usage_stats': 'True', 'quiet': 'False', 'warn_error': 'None', 'partial_parse': 'True', 'invocation_command': 'dbt debug', 'hints_enabled': 'True', 'use_colors': 'True', 'use_experimental_parser': 'False', 'indirect_selection': 'eager', 'log_path': 'C:\\Users\\taswa\\priorauth-pilot\\logs'}
+[0m12:33:39.707815 [debug] [MainThread]: Tracking: tracking
+[0m12:33:39.729731 [info ] [MainThread]: dbt version: 1.13.0-b1
+[0m12:33:39.730201 [info ] [MainThread]: python version: 3.14.2
+[0m12:33:39.730519 [info ] [MainThread]: python path: C:\Python314\python.exe
+[0m12:33:39.730816 [info ] [MainThread]: os info: Windows-11-10.0.26200-SP0
+[0m12:33:40.587715 [debug] [MainThread]: Snowflake adapter: Setting snowflake.connector to ERROR (file logging only)
+[0m12:33:40.588207 [debug] [MainThread]: Snowflake adapter: Setting botocore to ERROR (file logging only)
+[0m12:33:40.588471 [debug] [MainThread]: Snowflake adapter: Setting boto3 to ERROR (file logging only)
+[0m12:33:40.731613 [info ] [MainThread]: Using profiles dir at C:\Users\taswa\.dbt
+[0m12:33:40.732149 [info ] [MainThread]: Using profiles.yml file at C:\Users\taswa\.dbt\profiles.yml
+[0m12:33:40.732765 [info ] [MainThread]: Using dbt_project.yml file at C:\Users\taswa\priorauth-pilot\dbt_project.yml
+[0m12:33:40.734541 [info ] [MainThread]: adapter type: snowflake
+[0m12:33:40.734898 [info ] [MainThread]: adapter version: 1.12.4
+[0m12:33:40.738829 [warn ] [MainThread]: [[33mWARNING[0m]: Deprecated functionality
+The `data-paths` config has been renamed to `seed-paths`. Please update your
+`dbt_project.yml` configuration to reflect this change.
+[0m12:33:40.739313 [debug] [MainThread]: Sending event: {'category': 'dbt', 'action': 'deprecation', 'label': 'd622660d-91b8-4916-ad83-5733b458a438', 'property_': 'warn', 'context': [<snowplow_tracker.self_describing_json.SelfDescribingJson object at 0x0000015586939220>]}
+[0m12:33:40.885120 [info ] [MainThread]: Configuration:
+[0m12:33:40.885670 [info ] [MainThread]:   profiles.yml file [[32mOK found and valid[0m]
+[0m12:33:40.886081 [info ] [MainThread]:   dbt_project.yml file [[32mOK found and valid[0m]
+[0m12:33:40.886590 [info ] [MainThread]: Required dependencies:
+[0m12:33:40.886945 [debug] [MainThread]: Executing "git --help"
+[0m12:33:40.925354 [debug] [MainThread]: STDOUT: "b"usage: git [-v | --version] [-h | --help] [-C <path>] [-c <name>=<value>]\n           [--exec-path[=<path>]] [--html-path] [--man-path] [--info-path]\n           [-p | --paginate | -P | --no-pager] [--no-replace-objects] [--no-lazy-fetch]\n           [--no-optional-locks] [--no-advice] [--bare] [--git-dir=<path>]\n           [--work-tree=<path>] [--namespace=<name>] [--config-env=<name>=<envvar>]\n           <command> [<args>]\n\nThese are common Git commands used in various situations:\n\nstart a working area (see also: git help tutorial)\n   clone     Clone a repository into a new directory\n   init      Create an empty Git repository or reinitialize an existing one\n\nwork on the current change (see also: git help everyday)\n   add       Add file contents to the index\n   mv        Move or rename a file, a directory, or a symlink\n   restore   Restore working tree files\n   rm        Remove files from the working tree and from the index\n\nexamine the history and state (see also: git help revisions)\n   bisect    Use binary search to find the commit that introduced a bug\n   diff      Show changes between commits, commit and working tree, etc\n   grep      Print lines matching a pattern\n   log       Show commit logs\n   show      Show various types of objects\n   status    Show the working tree status\n\ngrow, mark and tweak your common history\n   branch    List, create, or delete branches\n   commit    Record changes to the repository\n   merge     Join two or more development histories together\n   rebase    Reapply commits on top of another base tip\n   reset     Reset current HEAD to the specified state\n   switch    Switch branches\n   tag       Create, list, delete or verify a tag object signed with GPG\n\ncollaborate (see also: git help workflows)\n   fetch     Download objects and refs from another repository\n   pull      Fetch from and integrate with another repository or a local branch\n   push      Update remote refs along with associated objects\n\n'git help -a' and 'git help -g' list available subcommands and some\nconcept guides. See 'git help <command>' or 'git help <concept>'\nto read about a specific subcommand or concept.\nSee 'git help git' for an overview of the system.\n""
+[0m12:33:40.925831 [debug] [MainThread]: STDERR: "b''"
+[0m12:33:40.926179 [info ] [MainThread]:  - git [[32mOK found[0m]
+
+[0m12:33:40.926579 [info ] [MainThread]: Connection:
+[0m12:33:40.926996 [info ] [MainThread]:   account: etlqikd.us-east-1
+[0m12:33:40.927327 [info ] [MainThread]:   user: Nancy.taswala
+[0m12:33:40.927650 [info ] [MainThread]:   database: priorauth_db
+[0m12:33:40.927997 [info ] [MainThread]:   warehouse: SNOWFLAKE_LEARNING_WH
+[0m12:33:40.928282 [info ] [MainThread]:   role: None
+[0m12:33:40.928553 [info ] [MainThread]:   schema: public
+[0m12:33:40.928852 [info ] [MainThread]:   authenticator: externalbrowser
+[0m12:33:40.929122 [info ] [MainThread]:   oauth_client_id: None
+[0m12:33:40.929385 [info ] [MainThread]:   query_tag: None
+[0m12:33:40.929646 [info ] [MainThread]:   client_session_keep_alive: False
+[0m12:33:40.929955 [info ] [MainThread]:   host: None
+[0m12:33:40.930240 [info ] [MainThread]:   port: None
+[0m12:33:40.930520 [info ] [MainThread]:   proxy_host: None
+[0m12:33:40.930825 [info ] [MainThread]:   proxy_port: None
+[0m12:33:40.931101 [info ] [MainThread]:   protocol: None
+[0m12:33:40.931434 [info ] [MainThread]:   connect_retries: 1
+[0m12:33:40.931776 [info ] [MainThread]:   connect_timeout: None
+[0m12:33:40.932152 [info ] [MainThread]:   retry_on_database_errors: False
+[0m12:33:40.932494 [info ] [MainThread]:   retry_all: False
+[0m12:33:40.932821 [info ] [MainThread]:   insecure_mode: False
+[0m12:33:40.933125 [info ] [MainThread]:   reuse_connections: True
+[0m12:33:40.933391 [info ] [MainThread]:   s3_stage_vpce_dns_name: None
+[0m12:33:40.933652 [info ] [MainThread]:   workload_identity_provider: None
+[0m12:33:40.933955 [info ] [MainThread]:   workload_identity_entra_resource: None
+[0m12:33:40.934222 [info ] [MainThread]:   platform_detection_timeout_seconds: 0.0
+[0m12:33:40.934680 [info ] [MainThread]: Registered adapter: snowflake=1.12.4
+[0m12:33:41.342048 [debug] [MainThread]: Acquiring new snowflake connection 'debug'
+[0m12:33:41.345080 [debug] [MainThread]: Using snowflake connection "debug"
+[0m12:33:41.345385 [debug] [MainThread]: On debug: select 1 as id
+[0m12:33:41.345606 [debug] [MainThread]: Opening a new connection, currently in state init
+[0m12:33:41.685255 [debug] [MainThread]: Snowflake adapter: Error running SQL: select 1 as id
+[0m12:33:41.685830 [debug] [MainThread]: Snowflake adapter: Rolling back transaction.
+[0m12:33:41.686194 [info ] [MainThread]:   Connection test: [[31mERROR[0m]
+
+[0m12:33:41.686688 [info ] [MainThread]: [31m1 check failed:[0m
+[0m12:33:41.687083 [info ] [MainThread]: dbt was unable to connect to the specified database.
+The database returned the following error:
+
+  >Database Error
+  290404 (08001): 404 Not Found: post etlqikd.us-east-1.snowflakecomputing.com:443/session/authenticator-request
+
+Check your database credentials and try again. For more information, visit:
+https://docs.getdbt.com/docs/configure-your-profile
+
+
+[0m12:33:41.687771 [warn ] [MainThread]: [[33mWARNING[0m][DeprecationsSummary]: Deprecated functionality
+Summary of encountered deprecations:
+- ConfigDataPathDeprecation: 1 occurrence
+To see all deprecation instances instead of just the first occurrence of each,
+run command again with the `--show-all-deprecations` flag. You may also need to
+run with `--no-partial-parse` as some deprecations are only encountered during
+parsing.
+[0m12:33:41.688778 [debug] [MainThread]: Command `dbt debug` failed at 12:33:41.688664 after 2.14 seconds
+[0m12:33:41.689084 [debug] [MainThread]: Connection 'debug' was left open.
+[0m12:33:41.689354 [debug] [MainThread]: On debug: No close available on handle
+[0m12:33:41.689649 [debug] [MainThread]: Sending event: {'category': 'dbt', 'action': 'invocation', 'label': 'end', 'context': [<snowplow_tracker.self_describing_json.SelfDescribingJson object at 0x0000015586B3E360>, <snowplow_tracker.self_describing_json.SelfDescribingJson object at 0x0000015586E24E20>, <snowplow_tracker.self_describing_json.SelfDescribingJson object at 0x0000015586E56950>]}
+[0m12:33:41.689996 [debug] [MainThread]: Flushing usage events
+[0m12:33:42.104099 [debug] [MainThread]: An error was encountered while trying to flush usage events
+[0m12:35:13.879440 [debug] [MainThread]: Sending event: {'category': 'dbt', 'action': 'invocation', 'label': 'start', 'context': [<snowplow_tracker.self_describing_json.SelfDescribingJson object at 0x0000021B7A260D70>, <snowplow_tracker.self_describing_json.SelfDescribingJson object at 0x0000021B77FB07D0>, <snowplow_tracker.self_describing_json.SelfDescribingJson object at 0x0000021B7CB1F890>]}
+
+
+============================== 12:35:13.884863 | 5ac03248-48db-4770-b7b9-5e9e91dafcb2 ==============================
+[0m12:35:13.884863 [info ] [MainThread]: Running with dbt=1.13.0-b1
+[0m12:35:13.885468 [debug] [MainThread]: running dbt with arguments {'version_check': 'True', 'no_print': 'None', 'static_parser': 'True', 'target_path': 'None', 'warn_error_options': 'WarnErrorOptionsV2(error=[], warn=[], silence=[])', 'maximum_seed_size_mib': '1', 'printer_width': '80', 'write_json': 'True', 'empty': 'None', 'log_cache_events': 'False', 'introspect': 'True', 'cache_selected_only': 'False', 'fail_fast': 'False', 'debug': 'False', 'log_format': 'default', 'partial_parse': 'True', 'send_anonymous_usage_stats': 'True', 'quiet': 'False', 'warn_error': 'None', 'profiles_dir': 'C:\\Users\\taswa\\.dbt', 'indirect_selection': 'eager', 'hints_enabled': 'True', 'use_colors': 'True', 'use_experimental_parser': 'False', 'invocation_command': 'dbt debug', 'log_path': 'C:\\Users\\taswa\\priorauth-pilot\\logs'}
+[0m12:35:13.885885 [debug] [MainThread]: Tracking: tracking
+[0m12:35:13.910407 [info ] [MainThread]: dbt version: 1.13.0-b1
+[0m12:35:13.910892 [info ] [MainThread]: python version: 3.14.2
+[0m12:35:13.911288 [info ] [MainThread]: python path: C:\Python314\python.exe
+[0m12:35:13.911640 [info ] [MainThread]: os info: Windows-11-10.0.26200-SP0
+[0m12:35:14.793338 [debug] [MainThread]: Snowflake adapter: Setting snowflake.connector to ERROR (file logging only)
+[0m12:35:14.793875 [debug] [MainThread]: Snowflake adapter: Setting botocore to ERROR (file logging only)
+[0m12:35:14.794249 [debug] [MainThread]: Snowflake adapter: Setting boto3 to ERROR (file logging only)
+[0m12:35:14.936276 [info ] [MainThread]: Using profiles dir at C:\Users\taswa\.dbt
+[0m12:35:14.936898 [info ] [MainThread]: Using profiles.yml file at C:\Users\taswa\.dbt\profiles.yml
+[0m12:35:14.937282 [info ] [MainThread]: Using dbt_project.yml file at C:\Users\taswa\priorauth-pilot\dbt_project.yml
+[0m12:35:14.938746 [info ] [MainThread]: adapter type: snowflake
+[0m12:35:14.939144 [info ] [MainThread]: adapter version: 1.12.4
+[0m12:35:14.943101 [warn ] [MainThread]: [[33mWARNING[0m]: Deprecated functionality
+The `data-paths` config has been renamed to `seed-paths`. Please update your
+`dbt_project.yml` configuration to reflect this change.
+[0m12:35:14.943578 [debug] [MainThread]: Sending event: {'category': 'dbt', 'action': 'deprecation', 'label': '5ac03248-48db-4770-b7b9-5e9e91dafcb2', 'property_': 'warn', 'context': [<snowplow_tracker.self_describing_json.SelfDescribingJson object at 0x0000021B20A49220>]}
+[0m12:35:15.100304 [info ] [MainThread]: Configuration:
+[0m12:35:15.100940 [info ] [MainThread]:   profiles.yml file [[32mOK found and valid[0m]
+[0m12:35:15.101402 [info ] [MainThread]:   dbt_project.yml file [[32mOK found and valid[0m]
+[0m12:35:15.101782 [info ] [MainThread]: Required dependencies:
+[0m12:35:15.102127 [debug] [MainThread]: Executing "git --help"
+[0m12:35:15.145623 [debug] [MainThread]: STDOUT: "b"usage: git [-v | --version] [-h | --help] [-C <path>] [-c <name>=<value>]\n           [--exec-path[=<path>]] [--html-path] [--man-path] [--info-path]\n           [-p | --paginate | -P | --no-pager] [--no-replace-objects] [--no-lazy-fetch]\n           [--no-optional-locks] [--no-advice] [--bare] [--git-dir=<path>]\n           [--work-tree=<path>] [--namespace=<name>] [--config-env=<name>=<envvar>]\n           <command> [<args>]\n\nThese are common Git commands used in various situations:\n\nstart a working area (see also: git help tutorial)\n   clone     Clone a repository into a new directory\n   init      Create an empty Git repository or reinitialize an existing one\n\nwork on the current change (see also: git help everyday)\n   add       Add file contents to the index\n   mv        Move or rename a file, a directory, or a symlink\n   restore   Restore working tree files\n   rm        Remove files from the working tree and from the index\n\nexamine the history and state (see also: git help revisions)\n   bisect    Use binary search to find the commit that introduced a bug\n   diff      Show changes between commits, commit and working tree, etc\n   grep      Print lines matching a pattern\n   log       Show commit logs\n   show      Show various types of objects\n   status    Show the working tree status\n\ngrow, mark and tweak your common history\n   branch    List, create, or delete branches\n   commit    Record changes to the repository\n   merge     Join two or more development histories together\n   rebase    Reapply commits on top of another base tip\n   reset     Reset current HEAD to the specified state\n   switch    Switch branches\n   tag       Create, list, delete or verify a tag object signed with GPG\n\ncollaborate (see also: git help workflows)\n   fetch     Download objects and refs from another repository\n   pull      Fetch from and integrate with another repository or a local branch\n   push      Update remote refs along with associated objects\n\n'git help -a' and 'git help -g' list available subcommands and some\nconcept guides. See 'git help <command>' or 'git help <concept>'\nto read about a specific subcommand or concept.\nSee 'git help git' for an overview of the system.\n""
+[0m12:35:15.146210 [debug] [MainThread]: STDERR: "b''"
+[0m12:35:15.146677 [info ] [MainThread]:  - git [[32mOK found[0m]
+
+[0m12:35:15.147070 [info ] [MainThread]: Connection:
+[0m12:35:15.147408 [info ] [MainThread]:   account: etlqikd.us-east-1
+[0m12:35:15.147708 [info ] [MainThread]:   user: Nancy.taswala
+[0m12:35:15.148001 [info ] [MainThread]:   database: priorauth_db
+[0m12:35:15.148272 [info ] [MainThread]:   warehouse: SNOWFLAKE_LEARNING_WH
+[0m12:35:15.148537 [info ] [MainThread]:   role: None
+[0m12:35:15.148798 [info ] [MainThread]:   schema: public
+[0m12:35:15.149065 [info ] [MainThread]:   authenticator: externalbrowser
+[0m12:35:15.149327 [info ] [MainThread]:   oauth_client_id: None
+[0m12:35:15.149587 [info ] [MainThread]:   query_tag: None
+[0m12:35:15.149846 [info ] [MainThread]:   client_session_keep_alive: False
+[0m12:35:15.150108 [info ] [MainThread]:   host: None
+[0m12:35:15.150379 [info ] [MainThread]:   port: None
+[0m12:35:15.150690 [info ] [MainThread]:   proxy_host: None
+[0m12:35:15.151003 [info ] [MainThread]:   proxy_port: None
+[0m12:35:15.151356 [info ] [MainThread]:   protocol: None
+[0m12:35:15.151621 [info ] [MainThread]:   connect_retries: 1
+[0m12:35:15.151879 [info ] [MainThread]:   connect_timeout: None
+[0m12:35:15.152253 [info ] [MainThread]:   retry_on_database_errors: False
+[0m12:35:15.152511 [info ] [MainThread]:   retry_all: False
+[0m12:35:15.152849 [info ] [MainThread]:   insecure_mode: False
+[0m12:35:15.153206 [info ] [MainThread]:   reuse_connections: True
+[0m12:35:15.153568 [info ] [MainThread]:   s3_stage_vpce_dns_name: None
+[0m12:35:15.153985 [info ] [MainThread]:   workload_identity_provider: None
+[0m12:35:15.154344 [info ] [MainThread]:   workload_identity_entra_resource: None
+[0m12:35:15.154679 [info ] [MainThread]:   platform_detection_timeout_seconds: 0.0
+[0m12:35:15.155224 [info ] [MainThread]: Registered adapter: snowflake=1.12.4
+[0m12:35:15.580648 [debug] [MainThread]: Acquiring new snowflake connection 'debug'
+[0m12:35:15.583421 [debug] [MainThread]: Using snowflake connection "debug"
+[0m12:35:15.583733 [debug] [MainThread]: On debug: select 1 as id
+[0m12:35:15.583957 [debug] [MainThread]: Opening a new connection, currently in state init
+[0m12:35:16.035552 [debug] [MainThread]: Snowflake adapter: Error running SQL: select 1 as id
+[0m12:35:16.035961 [debug] [MainThread]: Snowflake adapter: Rolling back transaction.
+[0m12:35:16.036259 [info ] [MainThread]:   Connection test: [[31mERROR[0m]
+
+[0m12:35:16.036656 [info ] [MainThread]: [31m1 check failed:[0m
+[0m12:35:16.037037 [info ] [MainThread]: dbt was unable to connect to the specified database.
+The database returned the following error:
+
+  >Database Error
+  290404 (08001): 404 Not Found: post etlqikd.us-east-1.snowflakecomputing.com:443/session/authenticator-request
+
+Check your database credentials and try again. For more information, visit:
+https://docs.getdbt.com/docs/configure-your-profile
+
+
+[0m12:35:16.037681 [warn ] [MainThread]: [[33mWARNING[0m][DeprecationsSummary]: Deprecated functionality
+Summary of encountered deprecations:
+- ConfigDataPathDeprecation: 1 occurrence
+To see all deprecation instances instead of just the first occurrence of each,
+run command again with the `--show-all-deprecations` flag. You may also need to
+run with `--no-partial-parse` as some deprecations are only encountered during
+parsing.
+[0m12:35:16.038713 [debug] [MainThread]: Command `dbt debug` failed at 12:35:16.038614 after 2.32 seconds
+[0m12:35:16.039069 [debug] [MainThread]: Connection 'debug' was left open.
+[0m12:35:16.039330 [debug] [MainThread]: On debug: No close available on handle
+[0m12:35:16.039584 [debug] [MainThread]: Sending event: {'category': 'dbt', 'action': 'invocation', 'label': 'end', 'context': [<snowplow_tracker.self_describing_json.SelfDescribingJson object at 0x0000021B20C4E360>, <snowplow_tracker.self_describing_json.SelfDescribingJson object at 0x0000021B20F34D10>, <snowplow_tracker.self_describing_json.SelfDescribingJson object at 0x0000021B20F66850>]}
+[0m12:35:16.039946 [debug] [MainThread]: Flushing usage events
+[0m12:35:16.772209 [debug] [MainThread]: An error was encountered while trying to flush usage events
+[0m12:36:58.566117 [debug] [MainThread]: Sending event: {'category': 'dbt', 'action': 'invocation', 'label': 'start', 'context': [<snowplow_tracker.self_describing_json.SelfDescribingJson object at 0x000002D608660D70>, <snowplow_tracker.self_describing_json.SelfDescribingJson object at 0x000002D6063C0910>, <snowplow_tracker.self_describing_json.SelfDescribingJson object at 0x000002D60AF23890>]}
+
+
+============================== 12:36:58.571435 | fcc905ea-0f8a-40b0-944c-ee674bc7f20b ==============================
+[0m12:36:58.571435 [info ] [MainThread]: Running with dbt=1.13.0-b1
+[0m12:36:58.572023 [debug] [MainThread]: running dbt with arguments {'maximum_seed_size_mib': '1', 'no_print': 'None', 'version_check': 'True', 'warn_error_options': 'WarnErrorOptionsV2(error=[], warn=[], silence=[])', 'target_path': 'None', 'static_parser': 'True', 'printer_width': '80', 'write_json': 'True', 'empty': 'None', 'log_cache_events': 'False', 'introspect': 'True', 'cache_selected_only': 'False', 'fail_fast': 'False', 'debug': 'False', 'log_format': 'default', 'profiles_dir': 'C:\\Users\\taswa\\.dbt', 'send_anonymous_usage_stats': 'True', 'quiet': 'False', 'warn_error': 'None', 'partial_parse': 'True', 'invocation_command': 'dbt debug', 'hints_enabled': 'True', 'indirect_selection': 'eager', 'use_experimental_parser': 'False', 'use_colors': 'True', 'log_path': 'C:\\Users\\taswa\\priorauth-pilot\\logs'}
+[0m12:36:58.572379 [debug] [MainThread]: Tracking: tracking
+[0m12:36:58.596451 [info ] [MainThread]: dbt version: 1.13.0-b1
+[0m12:36:58.596922 [info ] [MainThread]: python version: 3.14.2
+[0m12:36:58.597406 [info ] [MainThread]: python path: C:\Python314\python.exe
+[0m12:36:58.597906 [info ] [MainThread]: os info: Windows-11-10.0.26200-SP0
+[0m12:36:59.492645 [debug] [MainThread]: Snowflake adapter: Setting snowflake.connector to ERROR (file logging only)
+[0m12:36:59.493116 [debug] [MainThread]: Snowflake adapter: Setting botocore to ERROR (file logging only)
+[0m12:36:59.493383 [debug] [MainThread]: Snowflake adapter: Setting boto3 to ERROR (file logging only)
+[0m12:36:59.631995 [info ] [MainThread]: Using profiles dir at C:\Users\taswa\.dbt
+[0m12:36:59.633104 [info ] [MainThread]: Using profiles.yml file at C:\Users\taswa\.dbt\profiles.yml
+[0m12:36:59.633486 [info ] [MainThread]: Using dbt_project.yml file at C:\Users\taswa\priorauth-pilot\dbt_project.yml
+[0m12:36:59.635040 [info ] [MainThread]: adapter type: snowflake
+[0m12:36:59.635397 [info ] [MainThread]: adapter version: 1.12.4
+[0m12:36:59.639046 [warn ] [MainThread]: [[33mWARNING[0m]: Deprecated functionality
+The `data-paths` config has been renamed to `seed-paths`. Please update your
+`dbt_project.yml` configuration to reflect this change.
+[0m12:36:59.639622 [debug] [MainThread]: Sending event: {'category': 'dbt', 'action': 'deprecation', 'label': 'fcc905ea-0f8a-40b0-944c-ee674bc7f20b', 'property_': 'warn', 'context': [<snowplow_tracker.self_describing_json.SelfDescribingJson object at 0x000002D62ED29220>]}
+[0m12:36:59.798977 [info ] [MainThread]: Configuration:
+[0m12:36:59.799504 [info ] [MainThread]:   profiles.yml file [[32mOK found and valid[0m]
+[0m12:36:59.799862 [info ] [MainThread]:   dbt_project.yml file [[32mOK found and valid[0m]
+[0m12:36:59.800236 [info ] [MainThread]: Required dependencies:
+[0m12:36:59.800643 [debug] [MainThread]: Executing "git --help"
+[0m12:36:59.839078 [debug] [MainThread]: STDOUT: "b"usage: git [-v | --version] [-h | --help] [-C <path>] [-c <name>=<value>]\n           [--exec-path[=<path>]] [--html-path] [--man-path] [--info-path]\n           [-p | --paginate | -P | --no-pager] [--no-replace-objects] [--no-lazy-fetch]\n           [--no-optional-locks] [--no-advice] [--bare] [--git-dir=<path>]\n           [--work-tree=<path>] [--namespace=<name>] [--config-env=<name>=<envvar>]\n           <command> [<args>]\n\nThese are common Git commands used in various situations:\n\nstart a working area (see also: git help tutorial)\n   clone     Clone a repository into a new directory\n   init      Create an empty Git repository or reinitialize an existing one\n\nwork on the current change (see also: git help everyday)\n   add       Add file contents to the index\n   mv        Move or rename a file, a directory, or a symlink\n   restore   Restore working tree files\n   rm        Remove files from the working tree and from the index\n\nexamine the history and state (see also: git help revisions)\n   bisect    Use binary search to find the commit that introduced a bug\n   diff      Show changes between commits, commit and working tree, etc\n   grep      Print lines matching a pattern\n   log       Show commit logs\n   show      Show various types of objects\n   status    Show the working tree status\n\ngrow, mark and tweak your common history\n   branch    List, create, or delete branches\n   commit    Record changes to the repository\n   merge     Join two or more development histories together\n   rebase    Reapply commits on top of another base tip\n   reset     Reset current HEAD to the specified state\n   switch    Switch branches\n   tag       Create, list, delete or verify a tag object signed with GPG\n\ncollaborate (see also: git help workflows)\n   fetch     Download objects and refs from another repository\n   pull      Fetch from and integrate with another repository or a local branch\n   push      Update remote refs along with associated objects\n\n'git help -a' and 'git help -g' list available subcommands and some\nconcept guides. See 'git help <command>' or 'git help <concept>'\nto read about a specific subcommand or concept.\nSee 'git help git' for an overview of the system.\n""
+[0m12:36:59.839554 [debug] [MainThread]: STDERR: "b''"
+[0m12:36:59.839901 [info ] [MainThread]:  - git [[32mOK found[0m]
+
+[0m12:36:59.840246 [info ] [MainThread]: Connection:
+[0m12:36:59.840621 [info ] [MainThread]:   account: etlqikd.us-east-1
+[0m12:36:59.840982 [info ] [MainThread]:   user: Nancy.taswala
+[0m12:36:59.841313 [info ] [MainThread]:   database: priorauth_db
+[0m12:36:59.841626 [info ] [MainThread]:   warehouse: SNOWFLAKE_LEARNING_WH
+[0m12:36:59.841951 [info ] [MainThread]:   role: None
+[0m12:36:59.842236 [info ] [MainThread]:   schema: public
+[0m12:36:59.842634 [info ] [MainThread]:   authenticator: externalbrowser
+[0m12:36:59.842979 [info ] [MainThread]:   oauth_client_id: None
+[0m12:36:59.843322 [info ] [MainThread]:   query_tag: None
+[0m12:36:59.843654 [info ] [MainThread]:   client_session_keep_alive: False
+[0m12:36:59.843929 [info ] [MainThread]:   host: None
+[0m12:36:59.844208 [info ] [MainThread]:   port: None
+[0m12:36:59.844490 [info ] [MainThread]:   proxy_host: None
+[0m12:36:59.844785 [info ] [MainThread]:   proxy_port: None
+[0m12:36:59.845073 [info ] [MainThread]:   protocol: None
+[0m12:36:59.845341 [info ] [MainThread]:   connect_retries: 1
+[0m12:36:59.845653 [info ] [MainThread]:   connect_timeout: None
+[0m12:36:59.845998 [info ] [MainThread]:   retry_on_database_errors: False
+[0m12:36:59.846374 [info ] [MainThread]:   retry_all: False
+[0m12:36:59.846731 [info ] [MainThread]:   insecure_mode: False
+[0m12:36:59.847053 [info ] [MainThread]:   reuse_connections: True
+[0m12:36:59.847361 [info ] [MainThread]:   s3_stage_vpce_dns_name: None
+[0m12:36:59.847675 [info ] [MainThread]:   workload_identity_provider: None
+[0m12:36:59.848002 [info ] [MainThread]:   workload_identity_entra_resource: None
+[0m12:36:59.848350 [info ] [MainThread]:   platform_detection_timeout_seconds: 0.0
+[0m12:36:59.848868 [info ] [MainThread]: Registered adapter: snowflake=1.12.4
+[0m12:37:00.258339 [debug] [MainThread]: Acquiring new snowflake connection 'debug'
+[0m12:37:00.262605 [debug] [MainThread]: Using snowflake connection "debug"
+[0m12:37:00.262955 [debug] [MainThread]: On debug: select 1 as id
+[0m12:37:00.263215 [debug] [MainThread]: Opening a new connection, currently in state init
+[0m12:37:00.741435 [debug] [MainThread]: Snowflake adapter: Error running SQL: select 1 as id
+[0m12:37:00.741842 [debug] [MainThread]: Snowflake adapter: Rolling back transaction.
+[0m12:37:00.742188 [info ] [MainThread]:   Connection test: [[31mERROR[0m]
+
+[0m12:37:00.742696 [info ] [MainThread]: [31m1 check failed:[0m
+[0m12:37:00.743181 [info ] [MainThread]: dbt was unable to connect to the specified database.
+The database returned the following error:
+
+  >Database Error
+  290404 (08001): 404 Not Found: post etlqikd.us-east-1.snowflakecomputing.com:443/session/authenticator-request
+
+Check your database credentials and try again. For more information, visit:
+https://docs.getdbt.com/docs/configure-your-profile
+
+
+[0m12:37:00.743814 [warn ] [MainThread]: [[33mWARNING[0m][DeprecationsSummary]: Deprecated functionality
+Summary of encountered deprecations:
+- ConfigDataPathDeprecation: 1 occurrence
+To see all deprecation instances instead of just the first occurrence of each,
+run command again with the `--show-all-deprecations` flag. You may also need to
+run with `--no-partial-parse` as some deprecations are only encountered during
+parsing.
+[0m12:37:00.744815 [debug] [MainThread]: Command `dbt debug` failed at 12:37:00.744701 after 2.35 seconds
+[0m12:37:00.745117 [debug] [MainThread]: Connection 'debug' was left open.
+[0m12:37:00.745378 [debug] [MainThread]: On debug: No close available on handle
+[0m12:37:00.745677 [debug] [MainThread]: Sending event: {'category': 'dbt', 'action': 'invocation', 'label': 'end', 'context': [<snowplow_tracker.self_describing_json.SelfDescribingJson object at 0x000002D62EF2E360>, <snowplow_tracker.self_describing_json.SelfDescribingJson object at 0x000002D62F214E20>, <snowplow_tracker.self_describing_json.SelfDescribingJson object at 0x000002D62F246950>]}
+[0m12:37:00.746039 [debug] [MainThread]: Flushing usage events
+[0m12:37:01.429250 [debug] [MainThread]: An error was encountered while trying to flush usage events
+[0m12:37:48.930090 [debug] [MainThread]: Sending event: {'category': 'dbt', 'action': 'invocation', 'label': 'start', 'context': [<snowplow_tracker.self_describing_json.SelfDescribingJson object at 0x000001BCE59D0D70>, <snowplow_tracker.self_describing_json.SelfDescribingJson object at 0x000001BCE37307D0>, <snowplow_tracker.self_describing_json.SelfDescribingJson object at 0x000001BCE828F890>]}
+
+
+============================== 12:37:48.934906 | f4f4804d-6231-45e3-98ad-50566478c5c8 ==============================
+[0m12:37:48.934906 [info ] [MainThread]: Running with dbt=1.13.0-b1
+[0m12:37:48.935533 [debug] [MainThread]: running dbt with arguments {'maximum_seed_size_mib': '1', 'no_print': 'None', 'version_check': 'True', 'target_path': 'None', 'static_parser': 'True', 'warn_error_options': 'WarnErrorOptionsV2(error=[], warn=[], silence=[])', 'printer_width': '80', 'write_json': 'True', 'introspect': 'True', 'log_cache_events': 'False', 'empty': 'None', 'cache_selected_only': 'False', 'log_format': 'default', 'debug': 'False', 'fail_fast': 'False', 'profiles_dir': 'C:\\Users\\taswa\\.dbt', 'send_anonymous_usage_stats': 'True', 'quiet': 'False', 'warn_error': 'None', 'partial_parse': 'True', 'invocation_command': 'dbt debug', 'hints_enabled': 'True', 'indirect_selection': 'eager', 'use_experimental_parser': 'False', 'use_colors': 'True', 'log_path': 'C:\\Users\\taswa\\priorauth-pilot\\logs'}
+[0m12:37:48.935908 [debug] [MainThread]: Tracking: tracking
+[0m12:37:48.959262 [info ] [MainThread]: dbt version: 1.13.0-b1
+[0m12:37:48.959715 [info ] [MainThread]: python version: 3.14.2
+[0m12:37:48.960051 [info ] [MainThread]: python path: C:\Python314\python.exe
+[0m12:37:48.960383 [info ] [MainThread]: os info: Windows-11-10.0.26200-SP0
+[0m12:37:49.821906 [debug] [MainThread]: Snowflake adapter: Setting snowflake.connector to ERROR (file logging only)
+[0m12:37:49.822361 [debug] [MainThread]: Snowflake adapter: Setting botocore to ERROR (file logging only)
+[0m12:37:49.822634 [debug] [MainThread]: Snowflake adapter: Setting boto3 to ERROR (file logging only)
+[0m12:37:49.960323 [info ] [MainThread]: Using profiles dir at C:\Users\taswa\.dbt
+[0m12:37:49.960904 [info ] [MainThread]: Using profiles.yml file at C:\Users\taswa\.dbt\profiles.yml
+[0m12:37:49.961293 [info ] [MainThread]: Using dbt_project.yml file at C:\Users\taswa\priorauth-pilot\dbt_project.yml
+[0m12:37:49.962808 [info ] [MainThread]: adapter type: snowflake
+[0m12:37:49.963220 [info ] [MainThread]: adapter version: 1.12.4
+[0m12:37:49.966862 [warn ] [MainThread]: [[33mWARNING[0m]: Deprecated functionality
+The `data-paths` config has been renamed to `seed-paths`. Please update your
+`dbt_project.yml` configuration to reflect this change.
+[0m12:37:49.967291 [debug] [MainThread]: Sending event: {'category': 'dbt', 'action': 'deprecation', 'label': 'f4f4804d-6231-45e3-98ad-50566478c5c8', 'property_': 'warn', 'context': [<snowplow_tracker.self_describing_json.SelfDescribingJson object at 0x000001BC8C189220>]}
+[0m12:37:50.108384 [info ] [MainThread]: Configuration:
+[0m12:37:50.109282 [info ] [MainThread]:   profiles.yml file [[32mOK found and valid[0m]
+[0m12:37:50.109985 [info ] [MainThread]:   dbt_project.yml file [[32mOK found and valid[0m]
+[0m12:37:50.110443 [info ] [MainThread]: Required dependencies:
+[0m12:37:50.110736 [debug] [MainThread]: Executing "git --help"
+[0m12:37:50.148612 [debug] [MainThread]: STDOUT: "b"usage: git [-v | --version] [-h | --help] [-C <path>] [-c <name>=<value>]\n           [--exec-path[=<path>]] [--html-path] [--man-path] [--info-path]\n           [-p | --paginate | -P | --no-pager] [--no-replace-objects] [--no-lazy-fetch]\n           [--no-optional-locks] [--no-advice] [--bare] [--git-dir=<path>]\n           [--work-tree=<path>] [--namespace=<name>] [--config-env=<name>=<envvar>]\n           <command> [<args>]\n\nThese are common Git commands used in various situations:\n\nstart a working area (see also: git help tutorial)\n   clone     Clone a repository into a new directory\n   init      Create an empty Git repository or reinitialize an existing one\n\nwork on the current change (see also: git help everyday)\n   add       Add file contents to the index\n   mv        Move or rename a file, a directory, or a symlink\n   restore   Restore working tree files\n   rm        Remove files from the working tree and from the index\n\nexamine the history and state (see also: git help revisions)\n   bisect    Use binary search to find the commit that introduced a bug\n   diff      Show changes between commits, commit and working tree, etc\n   grep      Print lines matching a pattern\n   log       Show commit logs\n   show      Show various types of objects\n   status    Show the working tree status\n\ngrow, mark and tweak your common history\n   branch    List, create, or delete branches\n   commit    Record changes to the repository\n   merge     Join two or more development histories together\n   rebase    Reapply commits on top of another base tip\n   reset     Reset current HEAD to the specified state\n   switch    Switch branches\n   tag       Create, list, delete or verify a tag object signed with GPG\n\ncollaborate (see also: git help workflows)\n   fetch     Download objects and refs from another repository\n   pull      Fetch from and integrate with another repository or a local branch\n   push      Update remote refs along with associated objects\n\n'git help -a' and 'git help -g' list available subcommands and some\nconcept guides. See 'git help <command>' or 'git help <concept>'\nto read about a specific subcommand or concept.\nSee 'git help git' for an overview of the system.\n""
+[0m12:37:50.149102 [debug] [MainThread]: STDERR: "b''"
+[0m12:37:50.149429 [info ] [MainThread]:  - git [[32mOK found[0m]
+
+[0m12:37:50.149741 [info ] [MainThread]: Connection:
+[0m12:37:50.150122 [info ] [MainThread]:   account: RA13946
+[0m12:37:50.150750 [info ] [MainThread]:   user: Nancy.taswala
+[0m12:37:50.151371 [info ] [MainThread]:   database: priorauth_db
+[0m12:37:50.151749 [info ] [MainThread]:   warehouse: SNOWFLAKE_LEARNING_WH
+[0m12:37:50.152148 [info ] [MainThread]:   role: None
+[0m12:37:50.152482 [info ] [MainThread]:   schema: public
+[0m12:37:50.152877 [info ] [MainThread]:   authenticator: externalbrowser
+[0m12:37:50.153250 [info ] [MainThread]:   oauth_client_id: None
+[0m12:37:50.153595 [info ] [MainThread]:   query_tag: None
+[0m12:37:50.153896 [info ] [MainThread]:   client_session_keep_alive: False
+[0m12:37:50.154218 [info ] [MainThread]:   host: None
+[0m12:37:50.154576 [info ] [MainThread]:   port: None
+[0m12:37:50.154889 [info ] [MainThread]:   proxy_host: None
+[0m12:37:50.155197 [info ] [MainThread]:   proxy_port: None
+[0m12:37:50.155468 [info ] [MainThread]:   protocol: None
+[0m12:37:50.155749 [info ] [MainThread]:   connect_retries: 1
+[0m12:37:50.156035 [info ] [MainThread]:   connect_timeout: None
+[0m12:37:50.156317 [info ] [MainThread]:   retry_on_database_errors: False
+[0m12:37:50.156613 [info ] [MainThread]:   retry_all: False
+[0m12:37:50.156912 [info ] [MainThread]:   insecure_mode: False
+[0m12:37:50.157251 [info ] [MainThread]:   reuse_connections: True
+[0m12:37:50.157572 [info ] [MainThread]:   s3_stage_vpce_dns_name: None
+[0m12:37:50.157893 [info ] [MainThread]:   workload_identity_provider: None
+[0m12:37:50.158185 [info ] [MainThread]:   workload_identity_entra_resource: None
+[0m12:37:50.158468 [info ] [MainThread]:   platform_detection_timeout_seconds: 0.0
+[0m12:37:50.158979 [info ] [MainThread]: Registered adapter: snowflake=1.12.4
+[0m12:37:50.562570 [debug] [MainThread]: Acquiring new snowflake connection 'debug'
+[0m12:37:50.565290 [debug] [MainThread]: Using snowflake connection "debug"
+[0m12:37:50.565598 [debug] [MainThread]: On debug: select 1 as id
+[0m12:37:50.565826 [debug] [MainThread]: Opening a new connection, currently in state init
+[0m12:37:51.407393 [debug] [MainThread]: Snowflake adapter: Error running SQL: select 1 as id
+[0m12:37:51.407782 [debug] [MainThread]: Snowflake adapter: Rolling back transaction.
+[0m12:37:51.408976 [info ] [MainThread]:   Connection test: [[31mERROR[0m]
+
+[0m12:37:51.409478 [info ] [MainThread]: [31m1 check failed:[0m
+[0m12:37:51.410011 [info ] [MainThread]: dbt was unable to connect to the specified database.
+The database returned the following error:
+
+  >Database Error
+  290404 (08001): 404 Not Found: post RA13946.snowflakecomputing.com:443/session/authenticator-request
+
+Check your database credentials and try again. For more information, visit:
+https://docs.getdbt.com/docs/configure-your-profile
+
+
+[0m12:37:51.410707 [warn ] [MainThread]: [[33mWARNING[0m][DeprecationsSummary]: Deprecated functionality
+Summary of encountered deprecations:
+- ConfigDataPathDeprecation: 1 occurrence
+To see all deprecation instances instead of just the first occurrence of each,
+run command again with the `--show-all-deprecations` flag. You may also need to
+run with `--no-partial-parse` as some deprecations are only encountered during
+parsing.
+[0m12:37:51.411683 [debug] [MainThread]: Command `dbt debug` failed at 12:37:51.411572 after 2.63 seconds
+[0m12:37:51.412112 [debug] [MainThread]: Connection 'debug' was left open.
+[0m12:37:51.412396 [debug] [MainThread]: On debug: No close available on handle
+[0m12:37:51.412711 [debug] [MainThread]: Sending event: {'category': 'dbt', 'action': 'invocation', 'label': 'end', 'context': [<snowplow_tracker.self_describing_json.SelfDescribingJson object at 0x000001BC8C38E360>, <snowplow_tracker.self_describing_json.SelfDescribingJson object at 0x000001BC8C674D10>, <snowplow_tracker.self_describing_json.SelfDescribingJson object at 0x000001BC8C6A6550>]}
+[0m12:37:51.413053 [debug] [MainThread]: Flushing usage events
+[0m12:37:52.032981 [debug] [MainThread]: An error was encountered while trying to flush usage events
+[0m12:42:49.869253 [debug] [MainThread]: Sending event: {'category': 'dbt', 'action': 'invocation', 'label': 'start', 'context': [<snowplow_tracker.self_describing_json.SelfDescribingJson object at 0x000001E6262F0D70>, <snowplow_tracker.self_describing_json.SelfDescribingJson object at 0x000001E6240407D0>, <snowplow_tracker.self_describing_json.SelfDescribingJson object at 0x000001E628BAF890>]}
+
+
+============================== 12:42:49.874807 | 737fe18d-6932-4d28-b7da-51c276a5a4e9 ==============================
+[0m12:42:49.874807 [info ] [MainThread]: Running with dbt=1.13.0-b1
+[0m12:42:49.875386 [debug] [MainThread]: running dbt with arguments {'static_parser': 'True', 'no_print': 'None', 'version_check': 'True', 'warn_error_options': 'WarnErrorOptionsV2(error=[], warn=[], silence=[])', 'target_path': 'None', 'maximum_seed_size_mib': '1', 'printer_width': '80', 'write_json': 'True', 'empty': 'None', 'log_cache_events': 'False', 'introspect': 'True', 'cache_selected_only': 'False', 'fail_fast': 'False', 'debug': 'False', 'log_format': 'default', 'partial_parse': 'True', 'send_anonymous_usage_stats': 'True', 'quiet': 'False', 'warn_error': 'None', 'profiles_dir': 'C:\\Users\\taswa\\.dbt', 'indirect_selection': 'eager', 'hints_enabled': 'True', 'invocation_command': 'dbt debug', 'use_experimental_parser': 'False', 'use_colors': 'True', 'log_path': 'C:\\Users\\taswa\\priorauth-pilot\\logs'}
+[0m12:42:49.875764 [debug] [MainThread]: Tracking: tracking
+[0m12:42:49.898945 [info ] [MainThread]: dbt version: 1.13.0-b1
+[0m12:42:49.899441 [info ] [MainThread]: python version: 3.14.2
+[0m12:42:49.899795 [info ] [MainThread]: python path: C:\Python314\python.exe
+[0m12:42:49.900133 [info ] [MainThread]: os info: Windows-11-10.0.26200-SP0
+[0m12:42:50.756867 [debug] [MainThread]: Snowflake adapter: Setting snowflake.connector to ERROR (file logging only)
+[0m12:42:50.757331 [debug] [MainThread]: Snowflake adapter: Setting botocore to ERROR (file logging only)
+[0m12:42:50.757595 [debug] [MainThread]: Snowflake adapter: Setting boto3 to ERROR (file logging only)
+[0m12:42:50.901412 [info ] [MainThread]: Using profiles dir at C:\Users\taswa\.dbt
+[0m12:42:50.902353 [info ] [MainThread]: Using profiles.yml file at C:\Users\taswa\.dbt\profiles.yml
+[0m12:42:50.902730 [info ] [MainThread]: Using dbt_project.yml file at C:\Users\taswa\priorauth-pilot\dbt_project.yml
+[0m12:42:50.904262 [info ] [MainThread]: adapter type: snowflake
+[0m12:42:50.904665 [info ] [MainThread]: adapter version: 1.12.4
+[0m12:42:50.908649 [warn ] [MainThread]: [[33mWARNING[0m]: Deprecated functionality
+The `data-paths` config has been renamed to `seed-paths`. Please update your
+`dbt_project.yml` configuration to reflect this change.
+[0m12:42:50.909161 [debug] [MainThread]: Sending event: {'category': 'dbt', 'action': 'deprecation', 'label': '737fe18d-6932-4d28-b7da-51c276a5a4e9', 'property_': 'warn', 'context': [<snowplow_tracker.self_describing_json.SelfDescribingJson object at 0x000001E64C9B9220>]}
+[0m12:42:51.052610 [info ] [MainThread]: Configuration:
+[0m12:42:51.053649 [info ] [MainThread]:   profiles.yml file [[32mOK found and valid[0m]
+[0m12:42:51.054052 [info ] [MainThread]:   dbt_project.yml file [[32mOK found and valid[0m]
+[0m12:42:51.054507 [info ] [MainThread]: Required dependencies:
+[0m12:42:51.054912 [debug] [MainThread]: Executing "git --help"
+[0m12:42:51.098188 [debug] [MainThread]: STDOUT: "b"usage: git [-v | --version] [-h | --help] [-C <path>] [-c <name>=<value>]\n           [--exec-path[=<path>]] [--html-path] [--man-path] [--info-path]\n           [-p | --paginate | -P | --no-pager] [--no-replace-objects] [--no-lazy-fetch]\n           [--no-optional-locks] [--no-advice] [--bare] [--git-dir=<path>]\n           [--work-tree=<path>] [--namespace=<name>] [--config-env=<name>=<envvar>]\n           <command> [<args>]\n\nThese are common Git commands used in various situations:\n\nstart a working area (see also: git help tutorial)\n   clone     Clone a repository into a new directory\n   init      Create an empty Git repository or reinitialize an existing one\n\nwork on the current change (see also: git help everyday)\n   add       Add file contents to the index\n   mv        Move or rename a file, a directory, or a symlink\n   restore   Restore working tree files\n   rm        Remove files from the working tree and from the index\n\nexamine the history and state (see also: git help revisions)\n   bisect    Use binary search to find the commit that introduced a bug\n   diff      Show changes between commits, commit and working tree, etc\n   grep      Print lines matching a pattern\n   log       Show commit logs\n   show      Show various types of objects\n   status    Show the working tree status\n\ngrow, mark and tweak your common history\n   branch    List, create, or delete branches\n   commit    Record changes to the repository\n   merge     Join two or more development histories together\n   rebase    Reapply commits on top of another base tip\n   reset     Reset current HEAD to the specified state\n   switch    Switch branches\n   tag       Create, list, delete or verify a tag object signed with GPG\n\ncollaborate (see also: git help workflows)\n   fetch     Download objects and refs from another repository\n   pull      Fetch from and integrate with another repository or a local branch\n   push      Update remote refs along with associated objects\n\n'git help -a' and 'git help -g' list available subcommands and some\nconcept guides. See 'git help <command>' or 'git help <concept>'\nto read about a specific subcommand or concept.\nSee 'git help git' for an overview of the system.\n""
+[0m12:42:51.098683 [debug] [MainThread]: STDERR: "b''"
+[0m12:42:51.099092 [info ] [MainThread]:  - git [[32mOK found[0m]
+
+[0m12:42:51.099457 [info ] [MainThread]: Connection:
+[0m12:42:51.099844 [info ] [MainThread]:   account: RA13946
+[0m12:42:51.100226 [info ] [MainThread]:   user: Nancy.taswala
+[0m12:42:51.100621 [info ] [MainThread]:   database: priorauth_db
+[0m12:42:51.100990 [info ] [MainThread]:   warehouse: SNOWFLAKE_LEARNING_WH
+[0m12:42:51.101293 [info ] [MainThread]:   role: None
+[0m12:42:51.101623 [info ] [MainThread]:   schema: public
+[0m12:42:51.101954 [info ] [MainThread]:   authenticator: externalbrowser
+[0m12:42:51.102243 [info ] [MainThread]:   oauth_client_id: None
+[0m12:42:51.102567 [info ] [MainThread]:   query_tag: None
+[0m12:42:51.102878 [info ] [MainThread]:   client_session_keep_alive: False
+[0m12:42:51.103148 [info ] [MainThread]:   host: None
+[0m12:42:51.103416 [info ] [MainThread]:   port: None
+[0m12:42:51.103690 [info ] [MainThread]:   proxy_host: None
+[0m12:42:51.104032 [info ] [MainThread]:   proxy_port: None
+[0m12:42:51.104419 [info ] [MainThread]:   protocol: None
+[0m12:42:51.104793 [info ] [MainThread]:   connect_retries: 1
+[0m12:42:51.105096 [info ] [MainThread]:   connect_timeout: None
+[0m12:42:51.105382 [info ] [MainThread]:   retry_on_database_errors: False
+[0m12:42:51.105654 [info ] [MainThread]:   retry_all: False
+[0m12:42:51.105922 [info ] [MainThread]:   insecure_mode: False
+[0m12:42:51.106204 [info ] [MainThread]:   reuse_connections: True
+[0m12:42:51.106503 [info ] [MainThread]:   s3_stage_vpce_dns_name: None
+[0m12:42:51.106780 [info ] [MainThread]:   workload_identity_provider: None
+[0m12:42:51.107056 [info ] [MainThread]:   workload_identity_entra_resource: None
+[0m12:42:51.107373 [info ] [MainThread]:   platform_detection_timeout_seconds: 0.0
+[0m12:42:51.107928 [info ] [MainThread]: Registered adapter: snowflake=1.12.4
+[0m12:42:51.526434 [debug] [MainThread]: Acquiring new snowflake connection 'debug'
+[0m12:42:51.529415 [debug] [MainThread]: Using snowflake connection "debug"
+[0m12:42:51.529709 [debug] [MainThread]: On debug: select 1 as id
+[0m12:42:51.529934 [debug] [MainThread]: Opening a new connection, currently in state init
+[0m12:42:52.047148 [debug] [MainThread]: Snowflake adapter: Error running SQL: select 1 as id
+[0m12:42:52.047543 [debug] [MainThread]: Snowflake adapter: Rolling back transaction.
+[0m12:42:52.048730 [info ] [MainThread]:   Connection test: [[31mERROR[0m]
+
+[0m12:42:52.049249 [info ] [MainThread]: [31m1 check failed:[0m
+[0m12:42:52.049787 [info ] [MainThread]: dbt was unable to connect to the specified database.
+The database returned the following error:
+
+  >Database Error
+  290404 (08001): 404 Not Found: post RA13946.snowflakecomputing.com:443/session/authenticator-request
+
+Check your database credentials and try again. For more information, visit:
+https://docs.getdbt.com/docs/configure-your-profile
+
+
+[0m12:42:52.050401 [warn ] [MainThread]: [[33mWARNING[0m][DeprecationsSummary]: Deprecated functionality
+Summary of encountered deprecations:
+- ConfigDataPathDeprecation: 1 occurrence
+To see all deprecation instances instead of just the first occurrence of each,
+run command again with the `--show-all-deprecations` flag. You may also need to
+run with `--no-partial-parse` as some deprecations are only encountered during
+parsing.
+[0m12:42:52.051386 [debug] [MainThread]: Command `dbt debug` failed at 12:42:52.051277 after 2.34 seconds
+[0m12:42:52.051690 [debug] [MainThread]: Connection 'debug' was left open.
+[0m12:42:52.052106 [debug] [MainThread]: On debug: No close available on handle
+[0m12:42:52.052400 [debug] [MainThread]: Sending event: {'category': 'dbt', 'action': 'invocation', 'label': 'end', 'context': [<snowplow_tracker.self_describing_json.SelfDescribingJson object at 0x000001E64CBBE360>, <snowplow_tracker.self_describing_json.SelfDescribingJson object at 0x000001E64CEA4C00>, <snowplow_tracker.self_describing_json.SelfDescribingJson object at 0x000001E64CED6550>]}
+[0m12:42:52.052725 [debug] [MainThread]: Flushing usage events
+[0m12:42:52.447772 [debug] [MainThread]: An error was encountered while trying to flush usage events
+[0m12:50:16.081760 [debug] [MainThread]: Sending event: {'category': 'dbt', 'action': 'invocation', 'label': 'start', 'context': [<snowplow_tracker.self_describing_json.SelfDescribingJson object at 0x000001F1FB360D70>, <snowplow_tracker.self_describing_json.SelfDescribingJson object at 0x000001F1F90B07D0>, <snowplow_tracker.self_describing_json.SelfDescribingJson object at 0x000001F1FDC73890>]}
+
+
+============================== 12:50:16.087036 | 36f64cbf-e08a-4193-8cda-bcdf255f7a83 ==============================
+[0m12:50:16.087036 [info ] [MainThread]: Running with dbt=1.13.0-b1
+[0m12:50:16.087610 [debug] [MainThread]: running dbt with arguments {'maximum_seed_size_mib': '1', 'no_print': 'None', 'version_check': 'True', 'warn_error_options': 'WarnErrorOptionsV2(error=[], warn=[], silence=[])', 'target_path': 'None', 'static_parser': 'True', 'printer_width': '80', 'write_json': 'True', 'introspect': 'True', 'log_cache_events': 'False', 'empty': 'False', 'cache_selected_only': 'False', 'fail_fast': 'False', 'debug': 'False', 'log_format': 'default', 'partial_parse': 'True', 'send_anonymous_usage_stats': 'True', 'quiet': 'False', 'warn_error': 'None', 'profiles_dir': 'C:\\Users\\taswa\\.dbt', 'indirect_selection': 'eager', 'hints_enabled': 'True', 'invocation_command': 'dbt run --profiles-dir=C:\\Users\\taswa\\.dbt --project-dir=.', 'use_experimental_parser': 'False', 'use_colors': 'True', 'log_path': 'logs'}
+[0m12:50:16.088008 [debug] [MainThread]: Tracking: tracking
+[0m12:50:16.944166 [debug] [MainThread]: Snowflake adapter: Setting snowflake.connector to ERROR (file logging only)
+[0m12:50:16.944663 [debug] [MainThread]: Snowflake adapter: Setting botocore to ERROR (file logging only)
+[0m12:50:16.944946 [debug] [MainThread]: Snowflake adapter: Setting boto3 to ERROR (file logging only)
+[0m12:50:17.107432 [warn ] [MainThread]: [[33mWARNING[0m][CustomTopLevelKeyDeprecation]: Deprecated functionality
+Unexpected top-level key data-paths in file `.\dbt_project.yml`
+[0m12:50:17.108055 [debug] [MainThread]: Sending event: {'category': 'dbt', 'action': 'deprecation', 'label': '36f64cbf-e08a-4193-8cda-bcdf255f7a83', 'property_': 'warn', 'context': [<snowplow_tracker.self_describing_json.SelfDescribingJson object at 0x000001F1A1A9C3E0>]}
+[0m12:50:17.111596 [warn ] [MainThread]: [[33mWARNING[0m]: Deprecated functionality
+The `data-paths` config has been renamed to `seed-paths`. Please update your
+`dbt_project.yml` configuration to reflect this change.
+[0m12:50:17.112026 [debug] [MainThread]: Sending event: {'category': 'dbt', 'action': 'deprecation', 'label': '36f64cbf-e08a-4193-8cda-bcdf255f7a83', 'property_': 'warn', 'context': [<snowplow_tracker.self_describing_json.SelfDescribingJson object at 0x000001F1FDC107C0>]}
+[0m12:50:17.338066 [debug] [MainThread]: Sending event: {'category': 'dbt', 'action': 'project_id', 'label': '36f64cbf-e08a-4193-8cda-bcdf255f7a83', 'context': [<snowplow_tracker.self_describing_json.SelfDescribingJson object at 0x000001F1A1A57550>]}
+[0m12:50:17.411294 [debug] [MainThread]: Sending event: {'category': 'dbt', 'action': 'adapter_info', 'label': '36f64cbf-e08a-4193-8cda-bcdf255f7a83', 'context': [<snowplow_tracker.self_describing_json.SelfDescribingJson object at 0x000001F1A1DEDD60>]}
+[0m12:50:17.413835 [info ] [MainThread]: Registered adapter: snowflake=1.12.4
+[0m12:50:17.853921 [debug] [MainThread]: checksum: fc3ccfe054bf3d283eebf5816105a121b25cb108ccaba7b5ee890bab9a397520, vars: {}, profile: priorauth_pilot, target: dev, version: 1.13.0b1
+[0m12:50:17.854898 [info ] [MainThread]: Unable to do partial parsing because saved manifest not found. Starting full parse.
+[0m12:50:17.855367 [debug] [MainThread]: Sending event: {'category': 'dbt', 'action': 'partial_parser', 'label': '36f64cbf-e08a-4193-8cda-bcdf255f7a83', 'context': [<snowplow_tracker.self_describing_json.SelfDescribingJson object at 0x000001F1A1E70670>]}
+[0m12:50:19.822347 [debug] [MainThread]: Sending event: {'category': 'dbt', 'action': 'load_project', 'label': '36f64cbf-e08a-4193-8cda-bcdf255f7a83', 'context': [<snowplow_tracker.self_describing_json.SelfDescribingJson object at 0x000001F1A2158460>]}
+[0m12:50:19.877334 [debug] [MainThread]: Wrote artifact WritableManifest to .\target\manifest.json
+[0m12:50:19.891851 [debug] [MainThread]: Wrote artifact SemanticManifest to .\target\semantic_manifest.json
+[0m12:50:19.925674 [debug] [MainThread]: Wrote artifact OsiDocument to .\target\osi_document.json
+[0m12:50:19.942072 [debug] [MainThread]: Sending event: {'category': 'dbt', 'action': 'resource_counts', 'label': '36f64cbf-e08a-4193-8cda-bcdf255f7a83', 'context': [<snowplow_tracker.self_describing_json.SelfDescribingJson object at 0x000001F1A3780710>]}
+[0m12:50:19.942585 [info ] [MainThread]: Found 2 seeds, 563 macros
+[0m12:50:19.942962 [debug] [MainThread]: Sending event: {'category': 'dbt', 'action': 'runnable_timing', 'label': '36f64cbf-e08a-4193-8cda-bcdf255f7a83', 'context': [<snowplow_tracker.self_describing_json.SelfDescribingJson object at 0x000001F1A37BEDB0>]}
+[0m12:50:19.944608 [warn ] [MainThread]: [[33mWARNING[0m]: Nothing to do. Try checking your model configs and model specification args
+[0m12:50:19.945238 [debug] [MainThread]: Command end result
+[0m12:50:19.975135 [debug] [MainThread]: Wrote artifact WritableManifest to .\target\manifest.json
+[0m12:50:19.978237 [debug] [MainThread]: Wrote artifact SemanticManifest to .\target\semantic_manifest.json
+[0m12:50:19.981181 [debug] [MainThread]: Wrote artifact OsiDocument to .\target\osi_document.json
+[0m12:50:19.984753 [debug] [MainThread]: Wrote artifact RunExecutionResult to .\target\run_results.json
+[0m12:50:19.985343 [warn ] [MainThread]: [[33mWARNING[0m][DeprecationsSummary]: Deprecated functionality
+Summary of encountered deprecations:
+- CustomTopLevelKeyDeprecation: 1 occurrence
+- ConfigDataPathDeprecation: 1 occurrence
+To see all deprecation instances instead of just the first occurrence of each,
+run command again with the `--show-all-deprecations` flag. You may also need to
+run with `--no-partial-parse` as some deprecations are only encountered during
+parsing.
+[0m12:50:19.986390 [debug] [MainThread]: Command `dbt run` succeeded at 12:50:19.986292 after 4.07 seconds
+[0m12:50:19.986765 [debug] [MainThread]: Sending event: {'category': 'dbt', 'action': 'invocation', 'label': 'end', 'context': [<snowplow_tracker.self_describing_json.SelfDescribingJson object at 0x000001F1A3776850>, <snowplow_tracker.self_describing_json.SelfDescribingJson object at 0x000001F1A219CB90>, <snowplow_tracker.self_describing_json.SelfDescribingJson object at 0x000001F1FB81D1D0>]}
+[0m12:50:19.987090 [debug] [MainThread]: Flushing usage events
+[0m12:50:20.597591 [debug] [MainThread]: An error was encountered while trying to flush usage events
+[0m13:07:57.432829 [debug] [MainThread]: Sending event: {'category': 'dbt', 'action': 'invocation', 'label': 'start', 'context': [<snowplow_tracker.self_describing_json.SelfDescribingJson object at 0x000001C4BB3E0D70>, <snowplow_tracker.self_describing_json.SelfDescribingJson object at 0x000001C4B91407D0>, <snowplow_tracker.self_describing_json.SelfDescribingJson object at 0x000001C4BDCF3890>]}
+
+
+============================== 13:07:57.437748 | f1298f62-275c-4842-8ea0-1b607bc771cc ==============================
+[0m13:07:57.437748 [info ] [MainThread]: Running with dbt=1.13.0-b1
+[0m13:07:57.438363 [debug] [MainThread]: running dbt with arguments {'version_check': 'True', 'no_print': 'None', 'maximum_seed_size_mib': '1', 'warn_error_options': 'WarnErrorOptionsV2(error=[], warn=[], silence=[])', 'target_path': 'None', 'static_parser': 'True', 'printer_width': '80', 'write_json': 'True', 'introspect': 'True', 'log_cache_events': 'False', 'empty': 'False', 'cache_selected_only': 'False', 'log_format': 'default', 'debug': 'False', 'fail_fast': 'False', 'profiles_dir': 'C:\\Users\\taswa\\.dbt', 'send_anonymous_usage_stats': 'True', 'quiet': 'False', 'warn_error': 'None', 'partial_parse': 'True', 'use_colors': 'True', 'hints_enabled': 'True', 'indirect_selection': 'eager', 'use_experimental_parser': 'False', 'invocation_command': 'dbt run', 'log_path': 'C:\\Users\\taswa\\priorauth-pilot\\logs'}
+[0m13:07:57.438726 [debug] [MainThread]: Tracking: tracking
+[0m13:07:58.332100 [debug] [MainThread]: Snowflake adapter: Setting snowflake.connector to ERROR (file logging only)
+[0m13:07:58.332655 [debug] [MainThread]: Snowflake adapter: Setting botocore to ERROR (file logging only)
+[0m13:07:58.332965 [debug] [MainThread]: Snowflake adapter: Setting boto3 to ERROR (file logging only)
+[0m13:07:58.487036 [warn ] [MainThread]: [[33mWARNING[0m][CustomTopLevelKeyDeprecation]: Deprecated functionality
+Unexpected top-level key data-paths in file
+`C:\Users\taswa\priorauth-pilot\dbt_project.yml`
+[0m13:07:58.487632 [debug] [MainThread]: Sending event: {'category': 'dbt', 'action': 'deprecation', 'label': 'f1298f62-275c-4842-8ea0-1b607bc771cc', 'property_': 'warn', 'context': [<snowplow_tracker.self_describing_json.SelfDescribingJson object at 0x000001C4E1B1C3E0>]}
+[0m13:07:58.491476 [warn ] [MainThread]: [[33mWARNING[0m]: Deprecated functionality
+The `data-paths` config has been renamed to `seed-paths`. Please update your
+`dbt_project.yml` configuration to reflect this change.
+[0m13:07:58.491963 [debug] [MainThread]: Sending event: {'category': 'dbt', 'action': 'deprecation', 'label': 'f1298f62-275c-4842-8ea0-1b607bc771cc', 'property_': 'warn', 'context': [<snowplow_tracker.self_describing_json.SelfDescribingJson object at 0x000001C4BDC907C0>]}
+[0m13:07:58.686146 [debug] [MainThread]: Sending event: {'category': 'dbt', 'action': 'project_id', 'label': 'f1298f62-275c-4842-8ea0-1b607bc771cc', 'context': [<snowplow_tracker.self_describing_json.SelfDescribingJson object at 0x000001C4E1AD7550>]}
+[0m13:07:58.760867 [debug] [MainThread]: Sending event: {'category': 'dbt', 'action': 'adapter_info', 'label': 'f1298f62-275c-4842-8ea0-1b607bc771cc', 'context': [<snowplow_tracker.self_describing_json.SelfDescribingJson object at 0x000001C4E1E6DD60>]}
+[0m13:07:58.762909 [info ] [MainThread]: Registered adapter: snowflake=1.12.4
+[0m13:07:59.193248 [debug] [MainThread]: checksum: fc3ccfe054bf3d283eebf5816105a121b25cb108ccaba7b5ee890bab9a397520, vars: {}, profile: priorauth_pilot, target: dev, version: 1.13.0b1
+[0m13:07:59.317180 [debug] [MainThread]: Partial parsing enabled: 0 files deleted, 0 files added, 0 files changed.
+[0m13:07:59.317561 [debug] [MainThread]: Nothing changed, skipping partial parsing.
+[0m13:07:59.317795 [debug] [MainThread]: Partial parsing enabled, no changes found, skipping parsing
+[0m13:07:59.326379 [debug] [MainThread]: Sending event: {'category': 'dbt', 'action': 'load_project', 'label': 'f1298f62-275c-4842-8ea0-1b607bc771cc', 'context': [<snowplow_tracker.self_describing_json.SelfDescribingJson object at 0x000001C4E22F3150>]}
+[0m13:07:59.393879 [debug] [MainThread]: Wrote artifact WritableManifest to C:\Users\taswa\priorauth-pilot\target\manifest.json
+[0m13:07:59.397610 [debug] [MainThread]: Wrote artifact SemanticManifest to C:\Users\taswa\priorauth-pilot\target\semantic_manifest.json
+[0m13:07:59.433715 [debug] [MainThread]: Wrote artifact OsiDocument to C:\Users\taswa\priorauth-pilot\target\osi_document.json
+[0m13:07:59.450956 [debug] [MainThread]: Sending event: {'category': 'dbt', 'action': 'resource_counts', 'label': 'f1298f62-275c-4842-8ea0-1b607bc771cc', 'context': [<snowplow_tracker.self_describing_json.SelfDescribingJson object at 0x000001C4E20C7380>]}
+[0m13:07:59.451457 [info ] [MainThread]: Found 2 seeds, 563 macros
+[0m13:07:59.451829 [debug] [MainThread]: Sending event: {'category': 'dbt', 'action': 'runnable_timing', 'label': 'f1298f62-275c-4842-8ea0-1b607bc771cc', 'context': [<snowplow_tracker.self_describing_json.SelfDescribingJson object at 0x000001C4E22C71D0>]}
+[0m13:07:59.453703 [warn ] [MainThread]: [[33mWARNING[0m]: Nothing to do. Try checking your model configs and model specification args
+[0m13:07:59.455840 [debug] [MainThread]: Command end result
+[0m13:07:59.489036 [debug] [MainThread]: Wrote artifact WritableManifest to C:\Users\taswa\priorauth-pilot\target\manifest.json
+[0m13:07:59.492390 [debug] [MainThread]: Wrote artifact SemanticManifest to C:\Users\taswa\priorauth-pilot\target\semantic_manifest.json
+[0m13:07:59.496328 [debug] [MainThread]: Wrote artifact OsiDocument to C:\Users\taswa\priorauth-pilot\target\osi_document.json
+[0m13:07:59.500119 [debug] [MainThread]: Wrote artifact RunExecutionResult to C:\Users\taswa\priorauth-pilot\target\run_results.json
+[0m13:07:59.500800 [warn ] [MainThread]: [[33mWARNING[0m][DeprecationsSummary]: Deprecated functionality
+Summary of encountered deprecations:
+- CustomTopLevelKeyDeprecation: 1 occurrence
+- ConfigDataPathDeprecation: 1 occurrence
+To see all deprecation instances instead of just the first occurrence of each,
+run command again with the `--show-all-deprecations` flag. You may also need to
+run with `--no-partial-parse` as some deprecations are only encountered during
+parsing.
+[0m13:07:59.502027 [debug] [MainThread]: Command `dbt run` succeeded at 13:07:59.501907 after 2.25 seconds
+[0m13:07:59.502399 [debug] [MainThread]: Sending event: {'category': 'dbt', 'action': 'invocation', 'label': 'end', 'context': [<snowplow_tracker.self_describing_json.SelfDescribingJson object at 0x000001C4E2371D30>, <snowplow_tracker.self_describing_json.SelfDescribingJson object at 0x000001C4E2108370>, <snowplow_tracker.self_describing_json.SelfDescribingJson object at 0x000001C4E2108550>]}
+[0m13:07:59.502755 [debug] [MainThread]: Flushing usage events
+[0m13:07:59.981335 [debug] [MainThread]: An error was encountered while trying to flush usage events
+[0m13:09:14.218003 [debug] [MainThread]: Sending event: {'category': 'dbt', 'action': 'invocation', 'label': 'start', 'context': [<snowplow_tracker.self_describing_json.SelfDescribingJson object at 0x0000021A0EC70D70>, <snowplow_tracker.self_describing_json.SelfDescribingJson object at 0x0000021A0C9C07D0>, <snowplow_tracker.self_describing_json.SelfDescribingJson object at 0x0000021A1157F890>]}
+
+
+============================== 13:09:14.223337 | 9d102ee6-41a7-4026-9c93-ce6053b112c3 ==============================
+[0m13:09:14.223337 [info ] [MainThread]: Running with dbt=1.13.0-b1
+[0m13:09:14.224007 [debug] [MainThread]: running dbt with arguments {'maximum_seed_size_mib': '1', 'no_print': 'None', 'static_parser': 'True', 'warn_error_options': 'WarnErrorOptionsV2(error=[], warn=[], silence=[])', 'version_check': 'True', 'target_path': 'None', 'printer_width': '80', 'write_json': 'True', 'introspect': 'True', 'log_cache_events': 'False', 'empty': 'False', 'cache_selected_only': 'False', 'fail_fast': 'False', 'debug': 'False', 'log_format': 'default', 'profiles_dir': 'C:\\Users\\taswa\\.dbt', 'send_anonymous_usage_stats': 'True', 'quiet': 'False', 'warn_error': 'None', 'partial_parse': 'True', 'indirect_selection': 'eager', 'hints_enabled': 'True', 'invocation_command': 'dbt seed', 'use_experimental_parser': 'False', 'use_colors': 'True', 'log_path': 'C:\\Users\\taswa\\priorauth-pilot\\logs'}
+[0m13:09:14.224359 [debug] [MainThread]: Tracking: tracking
+[0m13:09:15.200891 [debug] [MainThread]: Snowflake adapter: Setting snowflake.connector to ERROR (file logging only)
+[0m13:09:15.201367 [debug] [MainThread]: Snowflake adapter: Setting botocore to ERROR (file logging only)
+[0m13:09:15.201641 [debug] [MainThread]: Snowflake adapter: Setting boto3 to ERROR (file logging only)
+[0m13:09:15.345991 [warn ] [MainThread]: [[33mWARNING[0m][CustomTopLevelKeyDeprecation]: Deprecated functionality
+Unexpected top-level key data-paths in file
+`C:\Users\taswa\priorauth-pilot\dbt_project.yml`
+[0m13:09:15.346650 [debug] [MainThread]: Sending event: {'category': 'dbt', 'action': 'deprecation', 'label': '9d102ee6-41a7-4026-9c93-ce6053b112c3', 'property_': 'warn', 'context': [<snowplow_tracker.self_describing_json.SelfDescribingJson object at 0x0000021A353BC3E0>]}
+[0m13:09:15.350146 [warn ] [MainThread]: [[33mWARNING[0m]: Deprecated functionality
+The `data-paths` config has been renamed to `seed-paths`. Please update your
+`dbt_project.yml` configuration to reflect this change.
+[0m13:09:15.350584 [debug] [MainThread]: Sending event: {'category': 'dbt', 'action': 'deprecation', 'label': '9d102ee6-41a7-4026-9c93-ce6053b112c3', 'property_': 'warn', 'context': [<snowplow_tracker.self_describing_json.SelfDescribingJson object at 0x0000021A115207C0>]}
+[0m13:09:15.533291 [debug] [MainThread]: Sending event: {'category': 'dbt', 'action': 'project_id', 'label': '9d102ee6-41a7-4026-9c93-ce6053b112c3', 'context': [<snowplow_tracker.self_describing_json.SelfDescribingJson object at 0x0000021A35377550>]}
+[0m13:09:15.608544 [debug] [MainThread]: Sending event: {'category': 'dbt', 'action': 'adapter_info', 'label': '9d102ee6-41a7-4026-9c93-ce6053b112c3', 'context': [<snowplow_tracker.self_describing_json.SelfDescribingJson object at 0x0000021A3570DD60>]}
+[0m13:09:15.610510 [info ] [MainThread]: Registered adapter: snowflake=1.12.4
+[0m13:09:16.024382 [debug] [MainThread]: checksum: fc3ccfe054bf3d283eebf5816105a121b25cb108ccaba7b5ee890bab9a397520, vars: {}, profile: priorauth_pilot, target: dev, version: 1.13.0b1
+[0m13:09:16.125584 [debug] [MainThread]: Partial parsing enabled: 0 files deleted, 0 files added, 0 files changed.
+[0m13:09:16.126036 [debug] [MainThread]: Nothing changed, skipping partial parsing.
+[0m13:09:16.126288 [debug] [MainThread]: Partial parsing enabled, no changes found, skipping parsing
+[0m13:09:16.134682 [debug] [MainThread]: Sending event: {'category': 'dbt', 'action': 'load_project', 'label': '9d102ee6-41a7-4026-9c93-ce6053b112c3', 'context': [<snowplow_tracker.self_describing_json.SelfDescribingJson object at 0x0000021A35B97150>]}
+[0m13:09:16.200855 [debug] [MainThread]: Wrote artifact WritableManifest to C:\Users\taswa\priorauth-pilot\target\manifest.json
+[0m13:09:16.204294 [debug] [MainThread]: Wrote artifact SemanticManifest to C:\Users\taswa\priorauth-pilot\target\semantic_manifest.json
+[0m13:09:16.233876 [debug] [MainThread]: Wrote artifact OsiDocument to C:\Users\taswa\priorauth-pilot\target\osi_document.json
+[0m13:09:16.246857 [debug] [MainThread]: Sending event: {'category': 'dbt', 'action': 'resource_counts', 'label': '9d102ee6-41a7-4026-9c93-ce6053b112c3', 'context': [<snowplow_tracker.self_describing_json.SelfDescribingJson object at 0x0000021A359CF790>]}
+[0m13:09:16.247370 [info ] [MainThread]: Found 2 seeds, 563 macros
+[0m13:09:16.247812 [debug] [MainThread]: Sending event: {'category': 'dbt', 'action': 'runnable_timing', 'label': '9d102ee6-41a7-4026-9c93-ce6053b112c3', 'context': [<snowplow_tracker.self_describing_json.SelfDescribingJson object at 0x0000021A35B6B290>]}
+[0m13:09:16.249439 [info ] [MainThread]: 
+[0m13:09:16.249809 [info ] [MainThread]: Concurrency: 4 threads (target='dev')
+[0m13:09:16.250188 [info ] [MainThread]: 
+[0m13:09:16.250813 [debug] [MainThread]: Acquiring new snowflake connection 'master'
+[0m13:09:16.254749 [debug] [ThreadPool]: Acquiring new snowflake connection 'list_priorauth_db'
+[0m13:09:16.270590 [debug] [ThreadPool]: Using snowflake connection "list_priorauth_db"
+[0m13:09:16.271030 [debug] [ThreadPool]: On list_priorauth_db: show terse schemas in database priorauth_db
+    limit 10000
+/* {"app": "dbt", "dbt_version": "1.13.0b1", "profile_name": "priorauth_pilot", "target_name": "dev", "connection_name": "list_priorauth_db"} */
+[0m13:09:16.271282 [debug] [ThreadPool]: Opening a new connection, currently in state init
+[0m13:09:17.041263 [debug] [ThreadPool]: Snowflake adapter: Error running SQL: show terse schemas in database priorauth_db
+    limit 10000
+/* {"app": "dbt", "dbt_version": "1.13.0b1", "profile_name": "priorauth_pilot", "target_name": "dev", "connection_name": "list_priorauth_db"} */
+[0m13:09:17.041650 [debug] [ThreadPool]: Snowflake adapter: Rolling back transaction.
+[0m13:09:17.041962 [debug] [ThreadPool]: Snowflake adapter: Error running SQL: macro list_schemas
+[0m13:09:17.042195 [debug] [ThreadPool]: Snowflake adapter: Rolling back transaction.
+[0m13:09:17.043048 [debug] [MainThread]: Connection 'master' was properly closed.
+[0m13:09:17.043405 [debug] [MainThread]: Connection 'list_priorauth_db' was left open.
+[0m13:09:17.043702 [debug] [MainThread]: On list_priorauth_db: No close available on handle
+[0m13:09:17.043927 [info ] [MainThread]: 
+[0m13:09:17.044285 [info ] [MainThread]: Finished running  in 0 hours 0 minutes and 0.79 seconds (0.79s).
+[0m13:09:17.044787 [error] [MainThread]: [[31mERROR[0m]: Encountered an error:
+Runtime Error
+  Database error while listing schemas in database "priorauth_db"
+  Database Error
+    290404 (08001): 404 Not Found: post RA13946.snowflakecomputing.com:443/session/authenticator-request
+[0m13:09:17.045320 [warn ] [MainThread]: [[33mWARNING[0m][DeprecationsSummary]: Deprecated functionality
+Summary of encountered deprecations:
+- CustomTopLevelKeyDeprecation: 1 occurrence
+- ConfigDataPathDeprecation: 1 occurrence
+To see all deprecation instances instead of just the first occurrence of each,
+run command again with the `--show-all-deprecations` flag. You may also need to
+run with `--no-partial-parse` as some deprecations are only encountered during
+parsing.
+[0m13:09:17.046253 [debug] [MainThread]: Command `dbt seed` failed at 13:09:17.046163 after 2.99 seconds
+[0m13:09:17.046552 [debug] [MainThread]: Sending event: {'category': 'dbt', 'action': 'invocation', 'label': 'end', 'context': [<snowplow_tracker.self_describing_json.SelfDescribingJson object at 0x0000021A35D2B280>, <snowplow_tracker.self_describing_json.SelfDescribingJson object at 0x0000021A35BD84B0>, <snowplow_tracker.self_describing_json.SelfDescribingJson object at 0x0000021A115C5130>]}
+[0m13:09:17.046844 [debug] [MainThread]: Flushing usage events
+[0m13:09:17.804252 [debug] [MainThread]: An error was encountered while trying to flush usage events
+[0m13:09:20.822585 [debug] [MainThread]: Sending event: {'category': 'dbt', 'action': 'invocation', 'label': 'start', 'context': [<snowplow_tracker.self_describing_json.SelfDescribingJson object at 0x000001CC4E8D0D70>, <snowplow_tracker.self_describing_json.SelfDescribingJson object at 0x000001CC4C630910>, <snowplow_tracker.self_describing_json.SelfDescribingJson object at 0x000001CC511E3890>]}
+
+
+============================== 13:09:20.827845 | e937df42-85d5-436e-a36a-d6910ffec73b ==============================
+[0m13:09:20.827845 [info ] [MainThread]: Running with dbt=1.13.0-b1
+[0m13:09:20.828441 [debug] [MainThread]: running dbt with arguments {'static_parser': 'True', 'no_print': 'None', 'maximum_seed_size_mib': '1', 'target_path': 'None', 'version_check': 'True', 'warn_error_options': 'WarnErrorOptionsV2(error=[], warn=[], silence=[])', 'printer_width': '80', 'write_json': 'True', 'introspect': 'True', 'log_cache_events': 'False', 'empty': 'False', 'cache_selected_only': 'False', 'fail_fast': 'False', 'debug': 'False', 'log_format': 'default', 'profiles_dir': 'C:\\Users\\taswa\\.dbt', 'send_anonymous_usage_stats': 'True', 'quiet': 'False', 'warn_error': 'None', 'partial_parse': 'True', 'indirect_selection': 'eager', 'hints_enabled': 'True', 'invocation_command': 'dbt run', 'use_experimental_parser': 'False', 'use_colors': 'True', 'log_path': 'C:\\Users\\taswa\\priorauth-pilot\\logs'}
+[0m13:09:20.828799 [debug] [MainThread]: Tracking: tracking
+[0m13:09:21.681841 [debug] [MainThread]: Snowflake adapter: Setting snowflake.connector to ERROR (file logging only)
+[0m13:09:21.682315 [debug] [MainThread]: Snowflake adapter: Setting botocore to ERROR (file logging only)
+[0m13:09:21.682607 [debug] [MainThread]: Snowflake adapter: Setting boto3 to ERROR (file logging only)
+[0m13:09:21.825484 [warn ] [MainThread]: [[33mWARNING[0m][CustomTopLevelKeyDeprecation]: Deprecated functionality
+Unexpected top-level key data-paths in file
+`C:\Users\taswa\priorauth-pilot\dbt_project.yml`
+[0m13:09:21.826129 [debug] [MainThread]: Sending event: {'category': 'dbt', 'action': 'deprecation', 'label': 'e937df42-85d5-436e-a36a-d6910ffec73b', 'property_': 'warn', 'context': [<snowplow_tracker.self_describing_json.SelfDescribingJson object at 0x000001CC74FCC3E0>]}
+[0m13:09:21.829860 [warn ] [MainThread]: [[33mWARNING[0m]: Deprecated functionality
+The `data-paths` config has been renamed to `seed-paths`. Please update your
+`dbt_project.yml` configuration to reflect this change.
+[0m13:09:21.830293 [debug] [MainThread]: Sending event: {'category': 'dbt', 'action': 'deprecation', 'label': 'e937df42-85d5-436e-a36a-d6910ffec73b', 'property_': 'warn', 'context': [<snowplow_tracker.self_describing_json.SelfDescribingJson object at 0x000001CC511807C0>]}
+[0m13:09:22.011068 [debug] [MainThread]: Sending event: {'category': 'dbt', 'action': 'project_id', 'label': 'e937df42-85d5-436e-a36a-d6910ffec73b', 'context': [<snowplow_tracker.self_describing_json.SelfDescribingJson object at 0x000001CC74F87550>]}
+[0m13:09:22.086287 [debug] [MainThread]: Sending event: {'category': 'dbt', 'action': 'adapter_info', 'label': 'e937df42-85d5-436e-a36a-d6910ffec73b', 'context': [<snowplow_tracker.self_describing_json.SelfDescribingJson object at 0x000001CC7531DD60>]}
+[0m13:09:22.088404 [info ] [MainThread]: Registered adapter: snowflake=1.12.4
+[0m13:09:22.568745 [debug] [MainThread]: checksum: fc3ccfe054bf3d283eebf5816105a121b25cb108ccaba7b5ee890bab9a397520, vars: {}, profile: priorauth_pilot, target: dev, version: 1.13.0b1
+[0m13:09:22.685699 [debug] [MainThread]: Partial parsing enabled: 0 files deleted, 0 files added, 0 files changed.
+[0m13:09:22.686111 [debug] [MainThread]: Nothing changed, skipping partial parsing.
+[0m13:09:22.686402 [debug] [MainThread]: Partial parsing enabled, no changes found, skipping parsing
+[0m13:09:22.695347 [debug] [MainThread]: Sending event: {'category': 'dbt', 'action': 'load_project', 'label': 'e937df42-85d5-436e-a36a-d6910ffec73b', 'context': [<snowplow_tracker.self_describing_json.SelfDescribingJson object at 0x000001CC757A3150>]}
+[0m13:09:22.766992 [debug] [MainThread]: Wrote artifact WritableManifest to C:\Users\taswa\priorauth-pilot\target\manifest.json
+[0m13:09:22.771410 [debug] [MainThread]: Wrote artifact SemanticManifest to C:\Users\taswa\priorauth-pilot\target\semantic_manifest.json
+[0m13:09:22.802013 [debug] [MainThread]: Wrote artifact OsiDocument to C:\Users\taswa\priorauth-pilot\target\osi_document.json
+[0m13:09:22.813960 [debug] [MainThread]: Sending event: {'category': 'dbt', 'action': 'resource_counts', 'label': 'e937df42-85d5-436e-a36a-d6910ffec73b', 'context': [<snowplow_tracker.self_describing_json.SelfDescribingJson object at 0x000001CC75577380>]}
+[0m13:09:22.814435 [info ] [MainThread]: Found 2 seeds, 563 macros
+[0m13:09:22.814846 [debug] [MainThread]: Sending event: {'category': 'dbt', 'action': 'runnable_timing', 'label': 'e937df42-85d5-436e-a36a-d6910ffec73b', 'context': [<snowplow_tracker.self_describing_json.SelfDescribingJson object at 0x000001CC757771D0>]}
+[0m13:09:22.816511 [warn ] [MainThread]: [[33mWARNING[0m]: Nothing to do. Try checking your model configs and model specification args
+[0m13:09:22.818578 [debug] [MainThread]: Command end result
+[0m13:09:22.849104 [debug] [MainThread]: Wrote artifact WritableManifest to C:\Users\taswa\priorauth-pilot\target\manifest.json
+[0m13:09:22.852396 [debug] [MainThread]: Wrote artifact SemanticManifest to C:\Users\taswa\priorauth-pilot\target\semantic_manifest.json
+[0m13:09:22.855553 [debug] [MainThread]: Wrote artifact OsiDocument to C:\Users\taswa\priorauth-pilot\target\osi_document.json
+[0m13:09:22.859524 [debug] [MainThread]: Wrote artifact RunExecutionResult to C:\Users\taswa\priorauth-pilot\target\run_results.json
+[0m13:09:22.860218 [warn ] [MainThread]: [[33mWARNING[0m][DeprecationsSummary]: Deprecated functionality
+Summary of encountered deprecations:
+- CustomTopLevelKeyDeprecation: 1 occurrence
+- ConfigDataPathDeprecation: 1 occurrence
+To see all deprecation instances instead of just the first occurrence of each,
+run command again with the `--show-all-deprecations` flag. You may also need to
+run with `--no-partial-parse` as some deprecations are only encountered during
+parsing.
+[0m13:09:22.861793 [debug] [MainThread]: Command `dbt run` succeeded at 13:09:22.861609 after 2.20 seconds
+[0m13:09:22.862346 [debug] [MainThread]: Sending event: {'category': 'dbt', 'action': 'invocation', 'label': 'end', 'context': [<snowplow_tracker.self_describing_json.SelfDescribingJson object at 0x000001CC75821D30>, <snowplow_tracker.self_describing_json.SelfDescribingJson object at 0x000001CC755B8370>, <snowplow_tracker.self_describing_json.SelfDescribingJson object at 0x000001CC755B8550>]}
+[0m13:09:22.862828 [debug] [MainThread]: Flushing usage events
+[0m13:09:23.312203 [debug] [MainThread]: An error was encountered while trying to flush usage events
