@@ -1,6 +1,1 @@
-procedure_code,procedure_name,cost
-72148,Lumbar MRI,1200
-72149,Lumbar MRI w/ Contrast,1500
-72158,Lumbar MRI Complete,1800
-99213,Office Visit,150
-99214,Office Visit Complex,250
+procedure_code,name,category,cost
