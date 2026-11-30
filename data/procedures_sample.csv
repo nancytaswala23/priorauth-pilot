@@ -1,1 +1,8 @@
 procedure_code,name,category,cost
+72148,Lumbar MRI without contrast,imaging,1200
+72149,Lumbar MRI with contrast,imaging,1500
+72158,"Lumbar MRI without contrast, 3D",imaging,1300
+27447,Total Knee Arthroplasty,surgical,35000
+62323,Lumbar Epidural Steroid Injection,interventional,2500
+64483,Epidural Injection - Lumbar,interventional,2500
+E0601,Continuous Positive Airway Pressure (CPAP),DME,1500
