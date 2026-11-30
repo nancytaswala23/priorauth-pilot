@@ -57,13 +57,16 @@ def open_db():
             rep("FAIL", "could not open priorauth.duckdb",
                 f"{str(e)[:90]} -- is the Streamlit app still running? Press Ctrl+C in its terminal")
     elif duckdb:
-        rep("FAIL", "priorauth.duckdb not found", "run: python3 setup_duckdb.py && python3 add_procedures.py")
+        rep("FAIL", "priorauth.duckdb not found",
+            "the database is not stored in git any more: build it from the CSVs on this computer (python3 setup_duckdb.py; read the script first)")
     import sqlite3
     import pandas as pd
     rep("WARN", "using the CSV files in SQLite instead of the real DuckDB file (results below are less conclusive)")
     con = sqlite3.connect(":memory:")
-    pd.read_csv(ROOT / "data" / "patients_sample.csv").to_sql("patients", con, index=False)
-    pd.read_csv(ROOT / "data" / "claims_sample.csv").to_sql("claims", con, index=False)
+    for table, name in (("patients", "patients_sample.csv"), ("claims", "claims_sample.csv"),
+                        ("claim_clinical", "claim_clinical_sample.csv"), ("procedures", "procedures_sample.csv")):
+        if (ROOT / "data" / name).exists():
+            pd.read_csv(ROOT / "data" / name).to_sql(table, con, index=False)
     return con, "sqlite"
 
 
@@ -82,12 +85,15 @@ def check_data(con, kind):
     for table, want in [("patients", 100), ("claims", 313), ("procedures", 5), ("policies", 14)]:
         try:
             counts[table] = one(con, f"SELECT COUNT(*) FROM {table}")[0]
-            check(counts[table] == want, f"table {table}: {counts[table]} rows (expected {want})")
+            if table in ("claims", "procedures"):        # these grow when new procedures are added
+                check(counts[table] >= want, f"table {table}: {counts[table]} rows (at least {want})")
+            else:
+                check(counts[table] == want, f"table {table}: {counts[table]} rows (expected {want})")
         except Exception:  # noqa: BLE001
             if kind == "sqlite" and table in ("procedures", "policies"):
                 rep("SKIP", f"table {table}", "not in the CSV fallback")
             else:
-                rep("FAIL", f"table {table} is missing", "run: python3 setup_duckdb.py && python3 add_procedures.py")
+                rep("FAIL", f"table {table} is missing", "run: python3 setup_duckdb.py (it builds every table from the CSVs)")
     if kind == "duckdb":
         t = one(con, "SELECT typeof(red_flag_present) FROM claims LIMIT 1")[0]
         check(str(t).upper() == "BOOLEAN", f"claims.red_flag_present is {t} (expected BOOLEAN)")
@@ -114,11 +120,52 @@ def check_data(con, kind):
         rep("PASS", f"claim_clinical table exists ({n} rows)")
     except Exception:  # noqa: BLE001
         rep("WARN", "claim_clinical table is not in the data yet", "waiting for Nancy; rules for the 6 new procedures cannot run on real claims yet")
-    new = one(con, "SELECT COUNT(*) FROM claims WHERE procedure_code NOT IN (72148, 72149, 72158, 99213, 99214)")[0]
+    new = one(con, "SELECT COUNT(*) FROM claims WHERE CAST(procedure_code AS VARCHAR) NOT IN ('72148', '72149', '72158', '99213', '99214')")[0]
     if new:
         rep("PASS", f"claims for the new procedures: {new}")
     else:
         rep("WARN", "no claims for the 6 new procedures yet", "waiting for Nancy")
+    # The database file must mirror the CSVs it is built from. If the CSVs are newer, the app and every check here are out of date.
+    for table, name in (("claims", "claims_sample.csv"), ("claim_clinical", "claim_clinical_sample.csv")):
+        f = ROOT / "data" / name
+        try:
+            n_db = one(con, f"SELECT COUNT(*) FROM {table}")[0]
+        except Exception:  # noqa: BLE001
+            continue                                          # table not in this database (the CSV fallback has no claim_clinical)
+        if f.exists():
+            n_csv = sum(1 for line in open(f, encoding="utf-8-sig") if line.strip()) - 1
+            if n_csv != n_db:
+                rep("WARN", f"the database has {n_db} rows in {table} but data/{name} has {n_csv}",
+                    "the database file is OUT OF DATE: rebuild it from the CSVs and commit it (Nancy); the app shows only what is in the database")
+            else:
+                rep("PASS", f"database table {table} matches data/{name} ({n_db} rows)")
+    # Nancy appends new claims: the original 313 must stay exactly as they were (nothing regenerated)
+    orig = {str(r[0]): r[1] for r in all_(con, "SELECT CAST(procedure_code AS VARCHAR), COUNT(*) FROM claims WHERE claim_id <= 'C10312' GROUP BY 1")}
+    check(orig == {"72148": 73, "72149": 65, "72158": 61, "99213": 59, "99214": 55},
+          "the original 313 claims (C10000 to C10312) are unchanged", f"found {orig}; new claims must be appended, not regenerated")
+    # every code a rule expects should have claims, and every code a claim uses should be in the procedures table
+    try:
+        import evaluate_claim as _ev
+        used = {str(r[0]) for r in all_(con, "SELECT DISTINCT CAST(procedure_code AS VARCHAR) FROM claims")}
+        wanted = {c for g in _ev.load_rules()["procedures"].values() for c in g["procedure_codes"]}
+        empty = sorted(wanted - used)
+        if empty:
+            rep("WARN", f"rule codes with no claims yet: {empty}", "waiting for Nancy (a code such as E0601 or G0399 may have been stored as a number)")
+        else:
+            rep("PASS", "every procedure code the rules cover has claims")
+    except Exception:  # noqa: BLE001
+        pass
+    try:
+        listed = {str(r[0]) for r in all_(con, "SELECT CAST(procedure_code AS VARCHAR) FROM procedures")}
+        used = {str(r[0]) for r in all_(con, "SELECT DISTINCT CAST(procedure_code AS VARCHAR) FROM claims")}
+        missing = sorted(used - listed)
+        if missing:
+            rep("WARN", f"{len(missing)} procedure codes used by claims are not in the procedures table: {missing}",
+                "waiting for Nancy (data/procedures_sample.csv); the app has no name or cost for them")
+        else:
+            rep("PASS", "every procedure code used by a claim is in the procedures table")
+    except Exception:  # noqa: BLE001
+        pass                                          # the CSV fallback has no procedures table
 
 
 # -------------------------------------------------------- Yashasvi: policy
@@ -147,15 +194,16 @@ def check_policy(con):
     check(d["found"] and d["policy_id"] == "commercial_lumbar_mri", "72149 / SampleCommercial / CA (John) -> commercial policy")
     rows = all_(con, "SELECT c.procedure_code, p.insurance, p.state FROM claims c "
                      "JOIN patients p ON p.patient_id = c.patient_id "
-                     "WHERE c.procedure_code IN (72148, 72149, 72158)")
+                     "WHERE CAST(c.procedure_code AS VARCHAR) IN ('72148', '72149', '72158')")
     check(a["reason"] == "found" and c["reason"] == "no_policy_for_payer_region"
           and retrieve_policy("99214", "SampleCommercial", "CA")["reason"] == "not_in_library",
           "reason field: found / no_policy_for_payer_region / not_in_library")
     hit = sum(1 for code, payer, st in rows if retrieve_policy(str(code), payer, st)["found"])
-    if len(rows) == 199:
-        check(hit == 199, f"lumbar MRI claims that find a policy: {hit}/{len(rows)} (demo says 199/199)")
+    if hit == len(rows):
+        check(True, f"lumbar MRI claims that find a policy: {hit}/{len(rows)}")
     else:
-        rep("WARN", f"lumbar MRI claim count changed to {len(rows)} ({hit} find a policy)", "the demo's 199/199 line needs updating")
+        rep("WARN", f"lumbar MRI claims that find a policy: {hit}/{len(rows)}",
+            "the rest are Medicare patients outside region JK, which correctly go to a person; check that this is intended")
     return retrieve_policy
 
 
@@ -281,9 +329,9 @@ def check_graph(con):
         rep("PASS", "the mcp package is installed")
     else:
         rep("WARN", "the mcp package is not installed: tools are called directly", "run: python3 -m pip install mcp")
-    req = (ROOT / "requirements.txt").read_text(encoding="utf-8").lower()
+    req = (ROOT / "requirements.txt").read_text(encoding="utf-8-sig").lower()
     check("langgraph" in req and "mcp" in req, "requirements.txt lists langgraph and mcp", "add the two lines")
-    gi = (ROOT / ".gitignore").read_text(encoding="utf-8")
+    gi = (ROOT / ".gitignore").read_text(encoding="utf-8-sig")
     check("llm_usage_log.csv" in gi and "submissions.json" in gi,
           ".gitignore keeps the LLM usage log and the simulated submissions out of git", "add the two lines")
     for f in ("policy_server.py",):
@@ -294,7 +342,7 @@ def check_graph(con):
 
 
 # --------------------------------------------------- wiring, wording, files
-FILES = ["app.py", "setup_duckdb.py", "add_procedures.py", "src/agent/evaluate_claim.py",
+FILES = ["app.py", "setup_duckdb.py", "src/agent/evaluate_claim.py",
          "src/rag/retrieve_policy.py", "src/ui/data_panel.py", "app_panels/policy_panel.py",
          "config/criteria_rules.yaml", "test_evaluate_claim.py", "test_rules.py", "test_agent_graph.py",
          "src/agent/agent_graph.py", "src/agent/agent_tools.py", "src/agent/llm_guard.py",
@@ -303,7 +351,7 @@ FILES = ["app.py", "setup_duckdb.py", "add_procedures.py", "src/agent/evaluate_c
 
 
 def top_level_names(path):
-    tree = ast.parse(Path(path).read_text(encoding="utf-8"))
+    tree = ast.parse(Path(path).read_text(encoding="utf-8-sig"))
     names = {n.name for n in tree.body if isinstance(n, (ast.FunctionDef, ast.ClassDef))}
     for n in tree.body:                      # constants such as DRAFT_FOR, NAVY, TEAL
         if isinstance(n, ast.Assign):
@@ -317,6 +365,13 @@ def check_static():
     head("APP WIRING, WORDING AND FILES")
     for f in FILES:
         check((ROOT / f).exists(), f"file exists: {f}", "missing -- copy it into the repo")
+    bom = sorted(str(f.relative_to(ROOT)) for f in (ROOT / "src").rglob("*.py") if f.read_bytes().startswith(b"\xef\xbb\xbf"))
+    bom_agent = [b for b in bom if b.startswith(("src/agent/", "src/mcp_servers/"))]
+    check(not bom_agent, "no agent or MCP code starts with a byte-order mark",
+          f"found in {bom_agent}: a Windows editor added an invisible character; save the file as UTF-8 without BOM")
+    if [b for b in bom if b not in bom_agent]:
+        rep("WARN", f"{len([b for b in bom if b not in bom_agent])} other files under src/ start with a byte-order mark (harmless, Python ignores it)",
+            "save as UTF-8 without BOM when convenient: " + ", ".join(b for b in bom if b not in bom_agent))
     for f in [p for p in ROOT.rglob("*.py") if ".venv" not in p.parts and "site-packages" not in p.parts]:
         try:
             py_compile.compile(str(f), doraise=True)
@@ -324,7 +379,7 @@ def check_static():
             rep("FAIL", f"syntax error in {f.relative_to(ROOT)}", str(e)[:80])
     rep("PASS", "every .py file compiles")
 
-    app = (ROOT / "app.py").read_text(encoding="utf-8")
+    app = (ROOT / "app.py").read_text(encoding="utf-8-sig")
     # every name app.py imports from our own modules must really exist
     for node in ast.walk(ast.parse(app)):
         if isinstance(node, ast.ImportFrom) and node.module and node.module.split(".")[0] in ("src", "app_panels"):
@@ -337,49 +392,58 @@ def check_static():
     check("How It Works" not in app, "app.py has no 'How It Works' block")
     check(all(n in app for n in ("Nancy", "Yashasvi", "Rekha")), "app.py lists the three team members")
     ui_py = ROOT / "app_panels" / "ui.py"                     # the MISSING pill may live in the shared UI helpers
-    shown = app + (ui_py.read_text(encoding="utf-8") if ui_py.exists() else "")
+    shown = app + (ui_py.read_text(encoding="utf-8-sig") if ui_py.exists() else "")
     check("description" in app and "NOT_ASSESSED" in app and "MISSING" in shown,
           "the app shows rule descriptions, MISSING and NOT_ASSESSED (app.py + app_panels/ui.py)")
 
     banned = ["auto-approve", "auto_approve", "automatically approved", "medical director"]
     for f in ["app.py", "app_panels/policy_panel.py", "src/agent/evaluate_claim.py", "src/agent/agent_graph.py",
               "src/ui/data_panel.py"]:
-        text = (ROOT / f).read_text(encoding="utf-8").lower()
+        text = (ROOT / f).read_text(encoding="utf-8-sig").lower()
         bad = [w for w in banned if w in text]
         check(not bad, f"no forbidden wording in {f}", f"found {bad}")
     check("### 📋 decision" not in app.lower() and "evaluation & decision" not in app.lower(),
           "app.py has no 'Decision' headings (should say Assessment)")
-    ui_text = app + (ROOT / "app_panels" / "report_pdf.py").read_text(encoding="utf-8")
+    ui_text = app + (ROOT / "app_panels" / "report_pdf.py").read_text(encoding="utf-8-sig")
     banned_ui = re.compile(r"\b(approved?|approves|denied|denies|deny|reject(ed|s)?)\b", re.I)
     found = sorted({m.group(0).lower() for m in banned_ui.finditer(ui_text)})
     check(not found, "the app and the PDF never say approved / denied / rejected (a person makes the final decision)",
           f"found {found} in app.py or app_panels/report_pdf.py; use: 'A person makes the final decision.'")
     # The team's decision: the app and the PDF say a PERSON makes the final decision, not "the insurer".
     insurer_says = re.compile(r"insurer\s+(makes|decides)|only the insurer|the insurer makes", re.I)
-    where = sorted({name for name, txt in (("app.py", app), ("app_panels/report_pdf.py", (ROOT / "app_panels" / "report_pdf.py").read_text(encoding="utf-8")))
+    where = sorted({name for name, txt in (("app.py", app), ("app_panels/report_pdf.py", (ROOT / "app_panels" / "report_pdf.py").read_text(encoding="utf-8-sig")))
                     if insurer_says.search(txt)})
     check(not where, "the app and the PDF say 'a person makes the final decision' (not 'the insurer')",
           f"still says the insurer decides in: {where}. Search: grep -n -i insurer app.py app_panels/report_pdf.py")
     letter_py = ROOT / "src" / "rag" / "letter.py"
-    if letter_py.exists() and re.search(r"FOOTER\s*=.*insurer", letter_py.read_text(encoding="utf-8")):
+    if letter_py.exists() and re.search(r"FOOTER\s*=.*insurer", letter_py.read_text(encoding="utf-8-sig")):
         rep("WARN", "the letter footer still says 'The insurer makes the final decision.'",
             "the PDF includes the letter, so it would contain both phrases; change src/rag/letter.py FOOTER to match, unless the team decides otherwise")
     for f in ["README.md", "data/DATA_STRUCTURE.txt", "snowflake_schema.md", "app.py"]:
         p = ROOT / f
         if p.exists():
-            check("aetna" not in p.read_text(encoding="utf-8").lower(), f"no 'Aetna' in {f}")
-    rd = (ROOT / "README.md").read_text(encoding="utf-8")
+            check("aetna" not in p.read_text(encoding="utf-8-sig").lower(), f"no 'Aetna' in {f}")
+    rd = (ROOT / "README.md").read_text(encoding="utf-8-sig")
     if "streamlit run app.py" in rd:
         rep("PASS", "README explains how to run the app")
     else:
         rep("WARN", "README has no 'how to run the app' section", "Nancy's plan item: pip install -> setup_duckdb -> streamlit run app.py")
-    for f in ("setup_duckdb.py", "add_procedures.py"):
+    setup_txt = (ROOT / "setup_duckdb.py").read_text(encoding="utf-8-sig").upper() if (ROOT / "setup_duckdb.py").exists() else ""
+    if setup_txt:
+        if "OR REPLACE" in setup_txt or "DROP TABLE IF EXISTS" in setup_txt:
+            rep("PASS", "setup_duckdb.py can be re-run safely")
+        else:
+            rep("WARN", "setup_duckdb.py uses plain CREATE TABLE", "second run will fail with 'table already exists'")
+    for f in ("add_procedures.py", "src/add_procedures.py"):
         if (ROOT / f).exists():
-            if "OR REPLACE" in (ROOT / f).read_text(encoding="utf-8").upper():
+            if "PROCEDURES_SAMPLE.CSV" in setup_txt:
+                rep("WARN", f"{f} is obsolete and dangerous",
+                    "setup_duckdb.py already loads all procedures from the CSV; running this file replaces them with 5 hard-coded rows. Delete it.")
+            elif "OR REPLACE" in (ROOT / f).read_text(encoding="utf-8-sig").upper():
                 rep("PASS", f"{f} can be re-run safely")
             else:
                 rep("WARN", f"{f} uses plain CREATE TABLE", "second run will fail with 'table already exists'")
-    req = (ROOT / "requirements.txt").read_text(encoding="utf-8").lower()
+    req = (ROOT / "requirements.txt").read_text(encoding="utf-8-sig").lower()
     check("streamlit" in req and "duckdb" in req, "requirements.txt lists streamlit and duckdb")
 
     # filter_claims needs no database, so it can be tested without streamlit if it imports

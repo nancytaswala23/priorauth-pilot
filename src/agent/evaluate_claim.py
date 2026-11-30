@@ -1,4 +1,4 @@
-﻿"""
+"""
 evaluate_claim() -- the agent's assessment of one claim (owner: Rekha)
 
     from evaluate_claim import evaluate_claim
@@ -237,7 +237,7 @@ def start_result(case, policy, cfg):
                    "conservative_treatment_weeks": env["conservative_treatment_weeks"],
                    "red_flag_present": env["red_flag_present"], "place_of_service": pos},
         "rules": [], "not_evaluated": [], "warnings": [], "review_flags": [],
-        "assessment": None, "assessment_reason": "", "routing": None,
+        "decision": None, "decision_reason": "", "routing": None,
         "admin": _admin(code, pos, group, policy), "policy": policy,
     }
     return result, group, env
@@ -252,18 +252,18 @@ def mark_not_assessed(result, policy, group):
         reason = policy.get("reason") or ("not_in_library" if "not in our policy library" in (policy.get("message") or "")
                                           else "no_policy_for_payer_region")
         if reason == "not_in_library":
-            result.update(assessment=NOT_ASSESSED, routing=HUMAN_REVIEW,
-                          assessment_reason=f"Not assessed: procedure {code} is not in our policy library, so it may "
+            result.update(decision=NOT_ASSESSED, routing=HUMAN_REVIEW,
+                          decision_reason=f"Not assessed: procedure {code} is not in our policy library, so it may "
                                           f"not require prior authorization. Routed to a person to confirm.")
         else:
             why = (policy.get("message") or "No policy found.").replace(" Route to human review.", "").strip()
-            result.update(assessment=NOT_ASSESSED, routing=HUMAN_REVIEW,
-                          assessment_reason=f"Not assessed: {why} Routed to a human, because a missing policy is never "
+            result.update(decision=NOT_ASSESSED, routing=HUMAN_REVIEW,
+                          decision_reason=f"Not assessed: {why} Routed to a human, because a missing policy is never "
                                           f"read as 'no requirements'.")
         return True
     if group is None:
-        result.update(assessment=NOT_ASSESSED, routing=HUMAN_REVIEW,
-                      assessment_reason=f"Not assessed: a policy was found, but no rules are defined for procedure "
+        result.update(decision=NOT_ASSESSED, routing=HUMAN_REVIEW,
+                      decision_reason=f"Not assessed: a policy was found, but no rules are defined for procedure "
                                       f"{code}. Routed to a human.")
         return True
     return False
@@ -396,7 +396,7 @@ def _decide(result, cfg, group, payer):
         if result["not_evaluated"]:
             text += " Some policy items could not be checked with our data (listed below)."
         decision, routing = MEETS, READY_TO_SUBMIT
-    result.update(assessment=decision, routing=routing, assessment_reason=text)
+    result.update(decision=decision, routing=routing, decision_reason=text)
 
 
 def _admin(code, place_of_service, group, policy):
@@ -465,8 +465,8 @@ def evaluate_claim(claim_id, con=None):
         if opened is not None:
             opened.close()
     if case is None:
-        return {"claim_id": claim_id, "assessment": NOT_ASSESSED, "routing": HUMAN_REVIEW,
-                "assessment_reason": f"Not assessed: claim {claim_id} was not found in the database.",
+        return {"claim_id": claim_id, "decision": NOT_ASSESSED, "routing": HUMAN_REVIEW,
+                "decision_reason": f"Not assessed: claim {claim_id} was not found in the database.",
                 "rules": [], "not_evaluated": [], "warnings": [], "admin": {}, "inputs": {},
                 "policy": {"found": False}}
     policy = _import_retrieve_policy()(case["procedure_code"], case["payer"], case["state"])
@@ -476,5 +476,3 @@ def evaluate_claim(claim_id, con=None):
 if __name__ == "__main__":
     import json
     print(json.dumps(evaluate_claim(sys.argv[1] if len(sys.argv) > 1 else "C10001"), indent=2, default=str))
-
-
