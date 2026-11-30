@@ -183,7 +183,92 @@ check("with letters off there are no letter steps", "draft_letter" not in rep2["
 out = et.format_latency(rep)
 check("the report prints a table with median and p95 and points to Yashasvi's measured LLM letter times",
       "median ms" in out and "whole assessment" in out and "letter_eval.txt" in out)
+check("the report quotes no unverified letter count", "real Groq letters:" not in out and "measured 20" not in out)
 check("percentile is right", et.percentile([1, 2, 3, 4, 5], 0.5) == 3 and abs(et.percentile([1, 2, 3, 4, 5], 0.95) - 4.8) < 1e-9)
+
+# ------------------------------------------------------------------ size cap and the labeling guide
+print("\n== The sheet can be capped (edge cases always kept) and a guide tells the labeler what to write")
+full_rows, _ = et.build_sheet(con, per_group=5, seed=1)
+edge_ids = {r["claim_id"] for r in full_rows if "edge case" in r["why_selected"]}
+capped, _ = et.build_sheet(con, per_group=5, seed=1, max_claims=12)
+cap_ids = {r["claim_id"] for r in capped}
+check("--max trims ordinary samples to the limit", len(capped) == max(12, len(edge_ids)) and len(full_rows) > len(capped))
+check("--max never drops an edge case", edge_ids <= cap_ids)
+check("--max does not change the claims that remain (same facts, empty labels)",
+      all(r["claim_id"] in {x["claim_id"] for x in full_rows} and all(r[c] == "" for c in et.LABEL_COLUMNS) for r in capped))
+guide = et.make_guide()
+rule_ids = {r["id"] for g in ev.load_rules()["procedures"].values() for r in g["rules"]}
+check("the guide lists every rule id (so the labeler can name the failed rules)", all(f"`{i}`" in guide for i in rule_ids))
+inactive = {r["id"] for g in ev.load_rules()["procedures"].values() for r in g["rules"] if r.get("active") is False}
+check(f"the guide also lists criteria that are switched off, marked as such ({', '.join(sorted(inactive)) or 'none now'})",
+      all(f"`{i_}`" in guide for i_ in inactive) and (not inactive or "does not check it yet" in guide))
+check("the guide names every allowed decision and routing value",
+      all(v in guide for v in ("MEETS_CRITERIA", "NEEDS_DOCS", "DOES_NOT_MEET_CRITERIA", "NOT_ASSESSED", "READY_TO_SUBMIT", "REQUEST_DOCUMENTATION", "HUMAN_REVIEW")))
+check("the guide tells the labeler to use the policy text, not the agent", "NOT checking what the agent says" in guide and "policy text" in guide)
+check("the guide says missing facts are not failed rules", "only missing facts" in guide and "clearly does NOT meet" in guide)
+named = {f.split(" (")[0] for files in et.POLICY_FILES.values() for f in files}
+check("every policy file the guide points to exists in data/raw/policies/", all((ROOT / "data" / "raw" / "policies" / f).exists() for f in named))
+
+# ------------------------------------------------------------------ claims that are designed or already seen are left out
+print("\n== Designed claims and claims whose agent output was seen are excluded from the sheet")
+check("ids and ranges are read: 'C10001, C10003-C10005'", et.parse_exclusions("C10001, C10003-C10005") == {"C10001", "C10003", "C10004", "C10005"})
+check("lowercase and semicolons are tolerated", et.parse_exclusions("c10001;C10002") == {"C10001", "C10002"})
+base_rows, _ = et.build_sheet(con, per_group=5, seed=1)
+base_ids = [r["claim_id"] for r in base_rows]
+skip = set(base_ids[:6])
+rows_ex, notes_ex = et.build_sheet(con, per_group=5, seed=1, exclude=skip)
+check("excluded claims never appear, edge cases included", not ({r["claim_id"] for r in rows_ex} & skip))
+check("the sheet says how many claims were excluded", any("excluded" in n for n in notes_ex))
+all_knee = {c["claim_id"] for c in et.all_claims(con) if c["procedure_code"] == "73721"}
+rows_k, notes_k = et.build_sheet(con, per_group=5, seed=1, exclude=all_knee)
+check("a group with no independent claims left is reported, not silently dropped",
+      any("knee_mri" in n and "excluded" in n for n in notes_k) and not any(r["procedure_code"] == "73721" for r in rows_k))
+des = TMP / "designed_cases.csv"
+des.write_text("claim_id,group,expected,what_it_tests\nC99001,x,y,z\nC99002,x,y,z\n", encoding="utf-8")
+check("designed ids are read from designed_cases.csv", et.designed_ids(des) == {"C99001", "C99002"} and et.designed_ids(TMP / "none.csv") == set())
+rows_d, _ = et.build_sheet(con, per_group=5, seed=1, exclude=et.designed_ids(des))
+check("excluding the designed claims removes them from the sheet", not ({r["claim_id"] for r in rows_d} & {"C99001", "C99002"}))
+
+# ------------------------------------------------------------------ rows labeled after seeing the agent's output
+print("\n== Rows labeled after seeing the agent's answer are reported separately")
+seen_rows = mk(GOOD)
+seen_rows[0]["rationale"] = "SAW AGENT OUTPUT: 3 weeks, the policy needs 6"
+sb = et.score(seen_rows, cols, con)
+check("a row labeled after seeing the agent's output is counted separately", sb["blind"]["saw"] == 1 and sb["blind"]["n"] == 9)
+check("the report says those rows are not independent", "not independent" in et.format_score(sb, [], "x.csv"))
+check("with no such rows nothing is said", "not independent" not in et.format_score(et.score(mk(GOOD), cols, con), [], "x.csv"))
+check("the guide tells labelers how to mark such rows", "SAW AGENT OUTPUT" in et.make_guide())
+
+# ------------------------------------------------------------------ split for two labelers and merge back
+print("\n== The sheet is split between the two labelers and merged back")
+whole = TMP / "whole_sheet.csv"
+et.write_sheet(full_rows, whole)
+paths, counts, groups_ = et.split_sheet(whole, TMP)
+a_rows, _ = et.load_labels(paths["nancy"])
+b_rows, _ = et.load_labels(paths["yashasvi"])
+check("every claim goes to exactly one labeler", {r["claim_id"] for r in a_rows} | {r["claim_id"] for r in b_rows} == {r["claim_id"] for r in full_rows}
+      and not ({r["claim_id"] for r in a_rows} & {r["claim_id"] for r in b_rows}))
+check("a whole procedure group goes to one labeler (nobody reads the same policy twice)", not (set(groups_["nancy"]) & set(groups_["yashasvi"])))
+check("the two files are about the same size", abs(counts["nancy"] - counts["yashasvi"]) <= max(5, len(full_rows) // 3))
+for f_, who in ((paths["nancy"], "Nancy"), (paths["yashasvi"], "Yashasvi")):
+    rr, cc_ = et.load_labels(f_)
+    for r in rr:
+        r.update(expected_decision="NOT_ASSESSED", expected_routing="HUMAN_REVIEW", labeled_by=who, reviewed_by="Other")
+    with open(f_, "w", newline="", encoding="utf-8") as fh:
+        w_ = csv.DictWriter(fh, fieldnames=cc_)
+        w_.writeheader()
+        w_.writerows(rr)
+merged_path = TMP / "merged.csv"
+n_merged, empty_ = et.merge_sheets([paths["nancy"], paths["yashasvi"]], merged_path)
+check("merge puts every claim back and reports nothing missing", n_merged == len(full_rows) and not empty_)
+try:
+    et.merge_sheets([paths["nancy"], paths["nancy"]], TMP / "bad.csv")
+    dup_refused = False
+except ValueError:
+    dup_refused = True
+check("merge refuses a claim that appears twice", dup_refused)
+_, empty2 = et.merge_sheets([whole], TMP / "empty_labels.csv")
+check("merge reports claims that are still not labeled", len(empty2) == len(full_rows))
 
 # ------------------------------------------------------------------ CSV mode (when the database file is out of date)
 print("\n== PA_USE_CSV=1 reads the data CSVs instead of the database file")
