@@ -72,6 +72,8 @@ def main():
     ap.add_argument("--provider", default=None, help="groq | gemini | ollama | template (default: LLM_PROVIDER from .env)")
     ap.add_argument("--limit", type=int, default=20, help="max letters to draft (protects the free-tier limit)")
     ap.add_argument("--sleep", type=float, default=2.0, help="seconds to wait between LLM calls")
+    ap.add_argument("--groups", default="",
+                    help="only these procedure groups, comma-separated, e.g. \"knee replacement,lumbar ESI,CPAP\"")
     ap.add_argument("--per-procedure", type=int, default=0,
                     help="draft at most N letters per procedure group, so every procedure is covered "
                          "(the overall --limit still applies)")
@@ -92,6 +94,7 @@ def main():
               "64483": "lumbar ESI", "27447": "knee replacement", "95806": "sleep testing", "G0399": "sleep testing",
               "95810": "sleep testing", "95811": "sleep testing", "E0601": "CPAP"}
     per_group = Counter()
+    only_groups = {g.strip().lower() for g in args.groups.split(",") if g.strip()}
     rows, decisions = [], Counter()
     eval_times, letter_times = [], []
     drafted = 0
@@ -110,6 +113,8 @@ def main():
         if decision not in DRAFT_FOR:
             continue
         group = GROUPS.get(str(c["procedure_code"]), str(c["procedure_code"]))
+        if only_groups and group.lower() not in only_groups:
+            continue
         if args.per_procedure and per_group[group] >= args.per_procedure:
             continue
         per_group[group] += 1

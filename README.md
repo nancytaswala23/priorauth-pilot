@@ -291,7 +291,7 @@ Blind questions were written without access to the policy files; the answer key 
 
 | Check | Result |
 |---|---|
-| Lumbar MRI claims that find their policy (`check-data`) | 199 / 199 |
+| Lumbar MRI claims that find their policy (`check-data`) | 205 / 205 |
 | Rule fields present in the data | All present |
 | Rule citations that point to real policy sections (`verify-citations`) | All resolve; age rule labeled team assumption |
 | Agent graph, rules and MCP tests (`test_agent_graph.py`, `test_rules.py`, MCP server tests) | Passing |
@@ -312,14 +312,14 @@ The reranker threshold cannot separate the two groups (their scores overlap). Th
 
 ### Letter drafting
 
-On 20 meets-criteria lumbar MRI claims (`analysis/letter_eval.txt`):
+On the team's synthetic data (`analysis/letter_eval.txt`, `analysis/letter_eval_groq.txt`):
 
-| | Result |
-|---|---|
-| Groq letters passing all 8 content checks | 20/20 |
-| Place of service / authorization duration checks | Fail until these fields are in the data and assessment output |
-| Median time per Groq letter | 2.2 s |
-| Time per assessment | ~0.1 s |
+| Run | Letters | Passing all 10 checks | Procedure groups | Median time per letter |
+|---|---|---|---|---|
+| Template | 50 | 50 (100%) | 5 | under 0.01 s |
+| Groq `openai/gpt-oss-120b` | 16 | 16 (100%), all accepted | 6 | 2.9 s |
+
+Groups covered: lumbar, cervical, knee and brain MRI, lumbar epidural injection and sleep testing, including `NEEDS_DOCS` letters. Before `place_of_service` existed in the data, 0 of 20 Groq letters were accepted. Knee replacement and CPAP are not yet covered (no qualifying claims in the data). All 69 Medicare claims for the new procedures correctly find no policy. Each assessment takes about 0.06 s.
 
 A local 8B model (Ollama) dropped "team assumption" labels and part of the documentation requirement; the checks caught this and the template was used instead.
 
