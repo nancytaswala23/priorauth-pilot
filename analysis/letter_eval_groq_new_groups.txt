@@ -1,0 +1,25 @@
+============================================================
+LETTER EVALUATION
+============================================================
+Claims assessed: 490   decisions: MEETS_CRITERIA=179, DOES_NOT_MEET_CRITERIA=134, NEEDS_DOCS=108, NOT_ASSESSED=69
+Letters drafted: 31 (MEETS_CRITERIA / NEEDS_DOCS only)
+
+Check pass rate              final letter
+  billing_code_present         31/31 (100%)    
+  place_of_service_present     31/31 (100%)    
+  auth_duration_present        31/31 (100%)    
+  follow_up_present            31/31 (100%)    
+  citations_valid              31/31 (100%)    
+  no_invented_numbers          31/31 (100%)    
+  no_decision_language         31/31 (100%)    
+  assumptions_labeled          31/31 (100%)    
+  policy_sections_cited        31/31 (100%)    
+  documentation_complete       31/31 (100%)    
+
+All checks passed, by procedure group (final letter)
+  CPAP               8/8 (100%)
+  knee replacement   11/11 (100%)
+  lumbar ESI         12/12 (100%)
+
+Time per letter:     mean 0.00s  median 0.00s  max 0.00s
+Time per assessment: mean 0.047s  median 0.041s
