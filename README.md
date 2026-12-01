@@ -1,79 +1,318 @@
-v **Nancy** (data) and **Yashasvi** (policy search, letters, app) built the layers my part sits between. I checked my rules against their real tables and policies and reported what I found.
-- **Yashasvi** built the citation checker that exposed a wrong rule, and flagged that the designed and already-seen claims did not belong in the independent test.
-- **Nancy** raised the independence question for the evaluation, which led to the final process: teammates label, teammates cross-review, I only score.
-- The shared result keys (`decision`, `decision_reason`, `routing`) are a **contract**: they change only if all three of us agree, and a test fails if one changes.
+﻿# PriorAuthPilot
 
-### How the work is checked
+**Checks a prior authorization request against the payer's policy before it is submitted.**
 
-| What | Result |
+PriorAuthPilot combines patient and claim data, retrieval of the applicable insurance policy, and deterministic rules to produce an auditable assessment of a prior authorization (PA) request: whether it meets the policy's criteria, which policy text each check is based on, and what should happen next. Where appropriate, it drafts the request letter and checks it automatically.
+
+> **All data and policies in this project are synthetic.** The system assesses requests and recommends a next step; a person makes the final decision. Not for clinical or billing use.
+
+**Team:** Nancy Taswala (data engineering) Â· Yashasvi Nagar (policy retrieval, letters, app) Â· Avadhanam Vinaya Rekha (agent, rules, evaluation)
+**Course:** DAMG 6300, Northeastern University, Fall 2026
+
+## Contents
+- [The problem](#the-problem)
+- [What the system does](#what-the-system-does)
+- [Architecture](#architecture)
+- [Setup guide](#setup-guide)
+- [Using the app](#using-the-app)
+- [Command reference](#command-reference)
+- [Results](#results)
+- [Project structure](#project-structure)
+- [Data and policies](#data-and-policies)
+- [Limitations](#limitations)
+- [Team contributions](#team-contributions)
+- [References](#references)
+
+---
+
+## The problem
+
+Before certain treatments, a provider must get the insurer's permission: prior authorization. Staff read long policy documents, compare them with the patient's record and write a request letter. Physician surveys by the American Medical Association report many staff hours per week spent on prior authorization and widespread care delays. Coverage criteria are fragmented: Medicare rules vary by region (Local Coverage Determinations, by Medicare Administrative Contractor), and every commercial insurer publishes its own policies in its own format.
+
+The project builds on *AI-Generated Prior Authorization Letters: Strong Clinical Content, Weak Administrative Scaffolding* (Awan & Raza, 2026). The paper found that LLMs write clinically strong PA letters but miss administrative elements and payer-specific criteria, and it recommends a hybrid system: retrieve payer criteria, fill administrative details deterministically, and route unclear cases to a person. PriorAuthPilot implements that scaffolding.
+
+---
+
+## What the system does
+
+For one claim, the system:
+
+1. **Reads the claim and patient:** procedure, diagnosis, treatment history, red flags, insurer, state, place of service and procedure-specific clinical values.
+2. **Finds the policy that applies**, filtered by payer, procedure code and the patient's Medicare region. If no policy exists for the payer or region, it returns none rather than another region's rules.
+3. **Checks deterministic rules** (26 rules for 8 procedure groups), each citing the policy section it comes from. A missing fact is "not documented", not "failed".
+4. **Produces an assessment and a next step:**
+
+| Assessment | Meaning |
 |---|---|
-| Rules for all 8 groups (`test_rules.py`) | 147 checks pass |
-| Result shape and test cases (`test_evaluate_claim.py`) | 50 checks pass |
-| Agent graph, credit guard, MCP round trip (`test_agent_graph.py --mcp`) | 43 checks pass; the graph gives the same answers as the rules engine on every claim |
-| Simulated submission server | 33 checks pass |
-| Evaluation tools (`test_evaluation_tools.py`) | 79 checks pass |
-| **Total** | **352 automated checks**; none calls an AI model or changes the database |
-| Pre-demo check (`preflight_check.py`) | 0 failures; the remaining warnings are known data items |
-| Designed claims (`check_new_data.py --designed`) | 74 of 74 behave as designed, and each failing claim fails the one rule it should |
-| Time for one full assessment (`eval_tools.py latency --save`, 490 claims, template letters, MacBook Air) | median **7.0 ms**, 95th percentile 8.7 ms, slowest 14.7 ms; policy retrieval is 3.0 ms of it and evaluating the rules 0.06 ms |
-| The same through MCP (20 claims) | median **353 ms**, because a server process starts for every call |
+| `MEETS_CRITERIA` | Every rule that can be checked is met |
+| `NEEDS_DOCS` | A fact the rules need is not documented |
+| `DOES_NOT_MEET_CRITERIA` | At least one policy rule is clearly not met |
+| `NOT_ASSESSED` | No policy applies (office visits; no policy for the payer or region), or the policy needs a person's clinical judgment (shown as "Needs a person's judgment") |
 
-### The independent evaluation
+| Routing | Next step |
+|---|---|
+| `READY_TO_SUBMIT` | Ready to submit to the insurer; a person makes the final decision |
+| `REQUEST_DOCUMENTATION` | Ask the provider for the missing documentation |
+| `HUMAN_REVIEW` | A staff member reviews before anything is submitted (every `NOT_ASSESSED` goes here) |
 
-Testing rules on data built from the rules would prove little, so the evaluation follows six rules:
+5. **Adds administrative elements** the paper found missing: billing code, place of service, authorization duration and follow-up plan (the last two are labeled team assumptions, because no policy states them).
+6. **Drafts a prior authorization request letter** for `MEETS_CRITERIA` and `NEEDS_DOCS`, using only facts from the claim and the cited policy text, and runs **10 automated checks** on it. The free template letter is the default; an LLM (Groq) can rewrite it on request, and its letter is used only if it passes every check.
+7. **Answers questions about the policy**, and says when the policy does **not** cover a question instead of returning the closest section.
+8. **Generates a PDF report** (including the letter) and offers a **simulated** submission that a person must trigger.
 
-1. **Claims are chosen from the data only**, about 4 per procedure group plus edge cases (a red flag, an empty value, a Medicare patient outside region JK, an office visit). The sheet never runs the agent.
-2. **The 74 designed claims and every claim whose agent answer a labeler had seen are left out.**
-3. **Teammates write every label from the policy text before the agent runs.** Nancy and Yashasvi each labeled a balanced share of whole procedure groups. I neither label nor review.
-4. **Each labeler's rows are reviewed by the other**, and the reviewer's name is recorded in the file.
-5. **Labels are locked with a fingerprint** before scoring. If a label changes afterwards, the tool says so.
-6. **Scoring is mechanical.** For every disagreement, the labeler and the reviewer decide **from the policy text** whether the label or the rule is wrong. A wrong rule is fixed and the label stays; a wrong label is corrected with a record of who changed it and why, and both the original and the corrected score are reported.
+The words "approved", "denied" and "rejected" never appear in the app, the letters or the assessment output; an automated check enforces it.
 
-**What happened.** 35 claims were labeled (18 by Nancy, 17 by Yashasvi), covering lumbar, cervical, brain and knee MRI, lumbar injection, total knee and sleep testing, Medicare claims without a policy, and office visits. I reviewed the labels against the policy text and sent two rounds of feedback on misreadings (wrong thresholds, a red-flag exception where the policy has none, weeks mixed up with months). The agent had not been run on these claims before the labels were written. The labels were then locked (`analysis/labeled_first_pass.lock`, `analysis/labeled_test_set.lock`) and scored.
+---
 
-**Results** (35 claims; `analysis/evaluation_first_pass.txt` and `analysis/evaluation_corrected.txt`, labels locked in `analysis/*.lock`)
->>>>>>> a07632d47530ef83527dba2f8686716a3ef35ec9
+## Architecture
+
+```
+CSV data â”€â”€â–º DuckDB â”€â”€â–º 1. Ingest claim
+                           â”‚
+                           â–¼
+                        2. Retrieve policy  (8 synthetic policies, 46 sections;
+                           â”‚                  MiniLM embeddings + FAISS + cross-encoder reranker;
+                           â”‚                  filter by payer, procedure, Medicare region)
+                           â”œâ”€â”€ no policy â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â–º 7. Route â†’ HUMAN_REVIEW
+                           â–¼
+                        3. Evaluate rules   (config/criteria_rules.yaml, each rule cites a section)
+                           â–¼
+                        4. Decide           (assessment + plain-language reason)
+                           â–¼
+                        5. Draft letter     (MEETS_CRITERIA / NEEDS_DOCS only; template by default)
+                           â–¼
+                        6. Check letter     (10 automated checks)
+                           â–¼
+                        7. Route            (READY_TO_SUBMIT / REQUEST_DOCUMENTATION / HUMAN_REVIEW)
+```
+
+The seven steps run as a **LangGraph** graph (`run_agent(claim_id)`), with an identical plain Python runner; every step is timed. Tools are reached through one adapter: direct Python calls by default, or **MCP** servers over stdio when `PA_MCP=1`, with identical answers. The agent drafts with the free template unless an LLM provider is passed explicitly.
+
+| Layer | Technology |
+|---|---|
+| Data | CSV â†’ local DuckDB; Snowflake schema and dbt models |
+| Policy chunking | Split at each policy's section headings; sections over 180 words split into overlapping windows |
+| Embeddings | sentence-transformers `all-MiniLM-L6-v2` (384 dimensions) |
+| Vector search | FAISS `IndexFlatIP` (exact cosine similarity) |
+| Reranking | Cross-encoder `ms-marco-MiniLM-L-6-v2` |
+| "Not covered" detection | LLM answerability check (Groq); reranker-score threshold as fallback |
+| Rules | Python + YAML; three results per rule (met, not met, not documented); every rule labeled by its basis |
+| Agent | LangGraph, 7 timed steps |
+| Letters | Python templates; optional Groq `openai/gpt-oss-120b`; 10 rule-based checks |
+| MCP | `mcp` 2.x over stdio, with a built-in fallback server |
+| App and report | Streamlit; ReportLab (PDF) |
+
+**Built:** data layer, policy retrieval, rules, LangGraph agent, letter drafting and checks, "not covered" detection, MCP server 2 (policy retrieval) and server 3 (simulated submission), Streamlit app, PDF report, evaluation tools.
+
+---
+
+## Setup guide
+
+### Prerequisites
+- **Python 3.10 or newer** (tested with 3.13)
+- Git
+- Optional: a free Groq API key (template letters work without one)
+
+### 1. Clone and create a virtual environment
+
+```bash
+git clone https://github.com/nancytaswala23/priorauth-pilot.git
+cd priorauth-pilot
+python -m venv .venv
+```
+
+Activate it in every new terminal:
+
+```powershell
+.venv\Scripts\Activate.ps1          # Windows PowerShell
+```
+```bash
+source .venv/bin/activate           # macOS / Linux
+```
+
+Name the folder `.venv` (with the dot): that is the name `.gitignore` excludes.
+
+### 2. Install dependencies
+
+```bash
+python -m pip install -r requirements.txt
+```
+
+The first retrieval run downloads the embedding and reranker models (about 180 MB).
+
+### 3. Build the database
+
+```bash
+python src/setup_duckdb.py
+```
+
+Expected: `Patients: 100`, `Claims: 604`, `Claim_clinical: 604`, `Policies: 14`, `Procedures: 17`. The database file (`priorauth.duckdb`) is built from the CSV files on each computer, is not stored in git, and must be rebuilt after any change to the CSV files.
+
+### 4. (Optional) Enable the LLM
+
+Create a file named `.env` in the project root:
+
+```
+LLM_PROVIDER=groq
+GROQ_API_KEY=your_key_here
+GROQ_MODEL=openai/gpt-oss-120b
+ABSTAIN_METHOD=llm
+```
+
+`LLM_PROVIDER` enables LLM letter rewriting; `ABSTAIN_METHOD=llm` enables the LLM "not covered" check. **`.env` is in `.gitignore`: never commit it or share your key.** Each person uses their own key. Add files to git by name (not `git add .`) and check `git status` before every commit.
+
+### 5. Verify
+
+```bash
+python preflight_check.py
+```
+
+Runs about 100 checks (data, retrieval, rules, agent, app wiring, wording, test suites). Stop the app first: it locks the database file.
+
+---
+
+## Using the app
+
+```bash
+python -m streamlit run app.py
+```
+
+Open the address shown in the terminal (normally http://localhost:8501).
+
+- **Sidebar:** select a claim (the app opens on C10001). The toggle *Only procedures in our policy library* hides claims such as office visits.
+- **Data tab:** patient and claim details.
+- **Policy tab:** the matching policy (payer, procedure, policy region, patient region) and its sections. Type a question to run the live search (top 3 sections with reranker scores). If the policy does not answer the question, an amber "Not covered by this policy" card appears above the closest sections.
+- **Assessment tab:** click *Run assessment*. Each rule shows PASS / FAIL / MISSING with its plain-language description, what the agent saw and the policy text it is based on; gray-zone cases show "Needs a person's judgment". Also: time per step, and *Submit (simulated)* (a person types their name; no real payer is contacted).
+- **Summary tab:** next step, administrative elements, the policy used, the template letter with its 10 checks (for `MEETS_CRITERIA` and `NEEDS_DOCS`), an optional *Rewrite with LLM* button (uses free-tier tokens) and *Download report (PDF)*.
+
+| Example claim | Expected |
+|---|---|
+| C10001 (commercial lumbar MRI, 3 weeks of treatment, no red flag) | `DOES_NOT_MEET_CRITERIA` â†’ human review, no letter |
+| C10286 (lumbar MRI with a red flag) | `MEETS_CRITERIA` through the red-flag exception |
+| C10203 (Medicare lumbar MRI, region JK) | Medicare policy for region JK is used |
+| C10000 (office visit) | `NOT_ASSESSED`, "may not require prior authorization" |
+| C10532 (total knee arthroplasty) / C10646 (CPAP) | `MEETS_CRITERIA`, letter passes 10/10 checks |
+
+---
+
+## Command reference
+
+On macOS or Linux, use `python3` if `python` is not found. To guarantee no LLM calls, set `LLM_PROVIDER=none` first (PowerShell: `$env:LLM_PROVIDER="none"`).
+
+### Agent and rules
+```bash
+python src/agent/agent_graph.py C10001                  # assess one claim, with time per step
+```
+
+### Policy retrieval (`src/rag/rag_pipeline.py`, `src/rag/retrieve_policy.py`)
+```bash
+python src/rag/rag_pipeline.py build                    # chunk, embed and save the index
+python src/rag/rag_pipeline.py demo                     # example questions
+python src/rag/rag_pipeline.py compare                  # all retrieval methods on own and blind questions
+python src/rag/rag_pipeline.py query "what documents are required" --payer Medicare --state MA
+python src/rag/rag_pipeline.py check-data               # do the claims find their policy?
+python src/rag/rag_pipeline.py verify-citations         # every rule cites a real policy section
+python src/rag/rag_pipeline.py export-metadata          # CSV for the POLICIES table
+python src/rag/rag_pipeline.py calibrate-abstain        # "not covered" threshold (calibration set only)
+python src/rag/rag_pipeline.py eval-abstain             # threshold, blind questions (once)
+python src/rag/rag_pipeline.py calibrate-abstain-llm    # LLM check, calibration set
+python src/rag/rag_pipeline.py eval-abstain-llm --sleep 15   # LLM check, blind questions (uses free-tier tokens)
+python src/rag/retrieve_policy.py 72149 SampleCommercial CA  # one claim's policy, with the reason
+```
+
+### Letters (`src/rag/letter.py`, `src/rag/eval_letters.py`)
+```bash
+python src/rag/letter.py sample                                              # draft and check a sample letter
+python src/rag/eval_letters.py --provider template --limit 300 --per-procedure 10
+python src/rag/eval_letters.py --groups "knee replacement,lumbar ESI,CPAP" --per-procedure 3 --sleep 15   # Groq
+```
+Results are written to `analysis/letter_eval.txt` and `.csv` (rename them to keep more than one run).
+
+### Tests and checks
+```bash
+python preflight_check.py                               # whole-project check (stop the app first)
+python test_rules.py                                    # rules for all 8 procedure groups
+python test_evaluate_claim.py                           # result shape and test cases
+python test_agent_graph.py --mcp                        # agent graph, credit guard, MCP round trip
+python test_evaluation_tools.py                         # labeling, scoring, lock, timing tools
+python src/mcp_servers/test_policy_server.py --mcp      # MCP server 2 over stdio
+python src/mcp_servers/test_submission_server.py        # MCP server 3
+python check_new_data.py --designed                     # the 74 designed claims behave as designed
+```
+None of the tests calls an LLM or changes the database.
+
+### Evaluation tools (`src/agent/eval_tools.py`)
+```bash
+python src/agent/eval_tools.py sheet                    # labeling sheet (never runs the agent)
+python src/agent/eval_tools.py guide                    # instructions for labelers
+python src/agent/eval_tools.py score analysis/labeled_test_set.csv --save --lock
+python src/agent/eval_tools.py latency --save           # time per step and per assessment
+```
+
+---
+
+## Results
+
+All numbers come from runs in this repository; each table names its results file.
+
+### Policy retrieval
+
+Own questions: 22, written by the team. Blind questions: 39 answerable ones out of 50, written without access to the policy files, with the answer key fixed before the run.
+
+| Method | Own, correct at #1 (22) | Blind, correct at #1 (39) | Blind, in top 3 (39) |
+|---|---|---|---|
+| Keyword (TF-IDF) | 14 (64%) | 16 (41%) | 30 (77%) |
+| Embeddings (FAISS) | 15 (68%) | 23 (59%) | 34 (87%) |
+| **Embeddings + reranker (default)** | **18 (82%)** | **22 (56%)** | **33 (85%)** |
+
+Our own questions overstated accuracy, and the reranker's advantage did not carry over to blind questions. It stayed the default because it was chosen before the blind test. Details: `docs/vector_db_choice.md`.
+
+### "Not covered by policy" detection
+
+Both methods were calibrated on a separate set (22 covered + 10 not-covered questions) and evaluated once on blind questions. Set 2 was written after the methods were fixed.
+
+| Method | Blind covered answered (39) | Not covered caught, set 1 (11) | Not covered caught, set 2 (10) |
+|---|---|---|---|
+| Reranker score threshold | 39 (100%) | 1 (9%) | not tested |
+| **LLM answerability check** | 25 (64%) | **11 (100%)** | **10 (100%)** |
+
+The LLM check catches every uncovered question but wrongly flags 14 of 39 answerable ones, mostly questions that require applying a criterion to a situation. Flagged questions still show the closest sections with a warning. Results: `analysis/abstain_eval.txt`, `analysis/abstain_llm_eval.txt`.
+
+### Letters
+
+| Run | Letters | Passing all 10 checks | Procedure groups | Median time per letter |
+|---|---|---|---|---|
+| Template | 81 | 81 (100%) | 8 (all) | under 0.01 s |
+| Groq `openai/gpt-oss-120b` | 16 | 16 (100%), all accepted | 6 | 2.9 s |
+
+The 10 checks: billing code present, place of service present, a real authorization period present, follow-up plan present, citations actually retrieved, no number absent from the input, no approve/deny wording, team assumptions labeled, policy sections cited, documentation requirements complete. Before `place_of_service` existed in the data, 0 of 20 Groq letters were accepted. A local 8B model (Ollama) dropped assumption labels and part of the documentation requirement; the checks caught it. Total knee arthroplasty, lumbar injection and CPAP letters were tested on the 74 designed claims (a regression test, not an independent evaluation). Results: `analysis/letter_eval.txt`, `analysis/letter_eval_new_groups.txt`, `analysis/letter_eval_groq.txt`.
+
+### Rules, agent and system checks
+
+| Check | Result |
+|---|---|
+| Rules | 26 for 8 procedure groups and 15 codes (25 in use; the commercial lumbar surgery-candidate rule is written but switched off). Basis: 9 stated by the policy, 9 code mappings, 8 team assumptions (age 18) |
+| Automated test suites | All pass (rules, result shape, agent graph and MCP, submission server, evaluation tools); `preflight_check.py` reports 0 failures |
+| Designed claims (`check_new_data.py --designed`) | 74 of 74 behave as designed |
+| Lumbar MRI claims that find their policy (`check-data`) | 205 / 205 |
+| Rule citations (`verify-citations`) | All resolve (0 missing) |
+| Medicare claims for procedures without a Medicare policy | 69 of 69 correctly find no policy |
+| Time per assessment (`eval_tools.py latency`, 490 claims, template letters, direct calls) | median 7.0 ms per claim once the system is loaded (`analysis/latency_report.txt`); one command-line run takes about 0.3 to 0.6 s because it also starts Python, opens the database and loads the search models |
+| Time per assessment in the letter evaluation (opens the database for every claim) | about 0.05 s |
+
+### Independent evaluation
+
+35 claims, excluding the designed claims and claims a labeler had already seen agent output for, were labeled from the policy text before the agent was run on them: 18 by Nancy and 17 by Yashasvi. Each labeler's rows were reviewed by the other, and the reviewer's name is recorded in the files. The rules owner did not label; she checked the labels against the policy text and sent two rounds of feedback on misreadings, which is a limit on independence, and every correction is recorded in the files. The labels were then locked (`analysis/*.lock`) and scored.
 
 | Measure | First-pass labels | Final labels (reported) |
 |---|---|---|
 | Decision correct | 28 of 35 (80%) | **30 of 35 (86%)** |
 | Next step correct | 28 of 35 (80%) | **30 of 35 (86%)** |
-<<<<<<< HEAD
 | Failed rules correct | 28 of 35 (80%) | 35 of 35 (100%) |
 
-12 of the 35 claims have no policy (all 12 correct); on the 23 claims with a policy, the agent matches 18 (78%). Four of the five disagreements are commercial lumbar MRI claims where the policy also needs a surgery-candidate fact that is empty: **a real gap the evaluation found** (that rule is switched off). The fifth (C10382) is proposed as a label error; the adjudication is recorded in `analysis/adjudication.md` and awaits confirmation by the labeler and reviewer. Results: `analysis/evaluation_first_pass.txt`, `analysis/evaluation_corrected.txt`.
+12 of the 35 claims have no policy (all 12 correct); on the 23 claims with a policy, the agent matches 18 (78%). Four of the five disagreements are commercial lumbar MRI claims where the policy also needs a surgery-candidate fact that is empty: **a real gap the evaluation found** (that rule is switched off). The fifth (C10382) is proposed as a label error; the adjudication is recorded in `adjudication.md` and awaits confirmation by the labeler and reviewer. Results: `analysis/evaluation_first_pass.txt`, `analysis/evaluation_corrected.txt`.
 
 **Read with care:** the labelers are teammates who received feedback from the rules owner, the sample is small, and the sampled claims have no clinical values, so this mainly tests missing-fact handling, treatment weeks, red flags and payer/region rules.
-=======
-| Failed rules correct | 28 of 35 (80%) | **35 of 35 (100%)** |
-| All checks correct | 25 of 35 (71%) | **30 of 35 (86%)** |
-
-**How to read it.** 12 of the 35 claims have no policy, and the agent got all 12 right; on the 23 claims that do have a policy, the final labels give **18 of 23 (78%)**. By group, the agent agrees with the final labels on brain MRI, cervical MRI, sleep testing, lumbar injection and total knee (all of their claims) and on the office visits; it disagrees on 4 of 8 lumbar MRI claims and 1 of 4 knee MRI claims.
-
-**The five disagreements, and who was right** (full record in `analysis/adjudication.md`):
-- **Four commercial lumbar MRI claims (C10187, C10120, C10305, C10204): the label is right.** The policy needs 6 weeks **and** that the member is a candidate for surgery or interventional treatment; that fact is empty, so the correct answer is "needs documentation". The agent reported "meets" because its surgery-candidate rule is written but switched off. **This is a real gap the evaluation found.** The fix is to switch the rule on.
-- **One knee MRI claim (C10382): the agent is right.** The policy requires weight-bearing X-rays before every knee MRI request (except for a suspected acute ligament injury), and the label overlooked it. With that label corrected, the final decision score is **31 of 35 (89%)**.
-
-**What the first pass showed.** The first-pass labels had 10 disagreements, and 9 of them were labeling mistakes (thresholds not in the policy, a red-flag exception where the policy has none, weeks mixed up with months). That is why the labels were re-checked against the policy text before the final score, and why both scores are reported.
-
-### Check my part in 5 minutes
-
-```bash
-python setup_duckdb.py                               # builds the database; expect 604 claims
-python src/agent/agent_graph.py C10001               # John: DOES_NOT_MEET_CRITERIA, HUMAN_REVIEW
-python test_rules.py                                 # ALL CHECKS PASSED
-python test_agent_graph.py --mcp                     # ALL CHECKS PASSED (servers 2 and 3 over MCP)
-python check_new_data.py --designed                  # 74 of 74 behave as designed
-python preflight_check.py                            # 0 failures
-python src/agent/eval_tools.py latency               # time per step and per assessment
-```
-
-On macOS or Linux, write `python3` instead of `python`.
-
-### Tools and assistance
-
-I used Claude (Anthropic's AI assistant) as a pair-programming and writing assistant. I set the requirements and made the decisions listed above, ran and checked every command on my own laptop, reviewed the results, and caught and reported the problems in the table with my teammates. The code and tests in my part were written with that assistance.
->>>>>>> a07632d47530ef83527dba2f8686716a3ef35ec9
 
 ---
 
@@ -81,83 +320,32 @@ I used Claude (Anthropic's AI assistant) as a pair-programming and writing assis
 
 ```
 priorauth-pilot/
-├── app.py                         # Streamlit app
-├── app_panels/                    # ui.py (shared components), policy_panel.py, report_pdf.py
-├── assets/                        # logo
-├── .streamlit/config.toml         # app theme
-<<<<<<< HEAD
-├── config/
-│   ├── criteria_rules.yaml        # the 26 rules
-│   ├── chunking_strategy.yaml     # policy files and chunking settings
-│   ├── state_jurisdiction.yaml    # state → Medicare region
-│   └── *.yaml                     # blind and calibration question sets, "not covered" threshold
-├── data/
-│   ├── patients_sample.csv, claims_sample.csv, claim_clinical_sample.csv
-│   ├── procedures_sample.csv, policies_sample.csv
-│   └── raw/policies/              # 8 synthetic policy documents
-├── src/
-│   ├── setup_duckdb.py            # builds priorauth.duckdb from the CSVs
-│   ├── rag/                       # rag_pipeline.py, retrieve_policy.py, letter.py, eval_letters.py
-│   ├── agent/                     # evaluate_claim.py, agent_graph.py, agent_tools.py, llm_guard.py, eval_tools.py
-│   ├── mcp_servers/               # policy_server.py (2), submission_server.py + submission_core.py (3), mini_mcp.py, tests
-│   └── ui/data_panel.py           # DuckDB helpers
-├── scripts/                       # data generators, apply_designed_cases.py
-├── analysis/                      # results files, designed_cases.csv, adjudication.md, label locks
-├── docs/                          # vector_db_choice.md, mcp_design.md, day1_decision.md, rekha_agent_rules_evaluation.md
-├── preflight_check.py             # whole-project check
-├── check_new_data.py              # data report and designed-claims check
-├── test_*.py                      # test suites
-└── requirements.txt
-=======
-├── src/
-│   ├── setup_duckdb.py            # builds priorauth.duckdb from CSVs
-│   ├── rag/
-│   │   ├── rag_pipeline.py        # chunking, embeddings, FAISS, reranker, evaluation, checks
-│   │   ├── retrieve_policy.py     # policy lookup used by the agent and the app
-│   │   ├── letter.py              # letter drafting (template / Groq) + 10 automated checks
-│   │   └── eval_letters.py        # letter evaluation over many claims
-│   ├── agent/
-│   │   ├── evaluate_claim.py      # rule evaluation and assessment
-│   │   ├── agent_graph.py         # LangGraph agent (run_agent), timed steps
-│   │   ├── agent_tools.py         # direct calls or MCP (PA_MCP=1); simulated submission
-│   │   ├── llm_guard.py           # LLM call counter and cap
-│   │   └── eval_tools.py          # labeling sheet, guide, split, merge, scoring with lock, timing
-│   ├── ui/
-│   │   └── data_panel.py          # DuckDB access helpers
-│   ├── data_pipeline/             # Snowflake schema
-│   └── mcp_servers/
-│       ├── policy_server.py       # MCP server 2 (policy retrieval)
-│       ├── submission_server.py   # MCP server 3 (simulated submission)
-│       ├── submission_core.py     # submission logic used by server 3
-│       ├── mini_mcp.py            # built-in minimal MCP server (fallback without the SDK)
-│       └── test_*.py              # MCP server tests
-├── data/
-│   ├── patients_sample.csv        # 100 synthetic patients
-│   ├── claims_sample.csv          # 530 original + 74 test claims
-│   ├── claim_clinical_sample.csv  # 604 clinical rows
-│   ├── procedures_sample.csv      # 17 procedure codes in this dataset
-│   └── raw/policies/              # 8 synthetic policies (txt, 46 chunks)
-├── config/
-│   └── criteria_rules.yaml        # 26 rules: lumbar MRI, cervical, knee, brain, ESI, TKA, sleep, CPAP
-├── scripts/
-│   ├── generate_claims.py         # synthetic claim generator
-│   ├── generate_patients.py       # synthetic patient generator
-│   └── apply_designed_cases.py    # sets the 74 designed test claims explicitly
-├── analysis/                      # results, test cases, evaluation CSVs
-│   ├── designed_cases.csv         # what each designed claim must do
-│   ├── latency_report.txt         # time per step and per assessment
-│   └── labeling_guide.md          # instructions for the labelers
-├── docs/                          # design decisions, MCP design, vector DB choice, day 1 decisions
-├── logs/                          # assessment logs (created on first run)
-├── requirements.txt               # pip dependencies
-├── preflight_check.py             # ~110 system checks
-├── check_new_data.py              # data report and designed-claims check
-├── try_live_letter.py             # one real AI letter on a test claim (needs --go)
-├── check_groq_limit.py            # shows the Groq free-tier limits
-├── test_*.py                      # test suites (rules, result shape, agent graph, evaluation tools)
-├── .gitignore                     # git ignore rules
-└── README.md                      # this file
->>>>>>> a07632d47530ef83527dba2f8686716a3ef35ec9
+â”œâ”€â”€ app.py                         # Streamlit app
+â”œâ”€â”€ app_panels/                    # ui.py (shared components), policy_panel.py, report_pdf.py
+â”œâ”€â”€ assets/                        # logo
+â”œâ”€â”€ .streamlit/config.toml         # app theme
+â”œâ”€â”€ config/
+â”‚   â”œâ”€â”€ criteria_rules.yaml        # the 26 rules
+â”‚   â”œâ”€â”€ chunking_strategy.yaml     # policy files and chunking settings
+â”‚   â”œâ”€â”€ state_jurisdiction.yaml    # state â†’ Medicare region
+â”‚   â””â”€â”€ *.yaml                     # blind and calibration question sets, "not covered" threshold
+â”œâ”€â”€ data/
+â”‚   â”œâ”€â”€ patients_sample.csv, claims_sample.csv, claim_clinical_sample.csv
+â”‚   â”œâ”€â”€ procedures_sample.csv, policies_sample.csv
+â”‚   â””â”€â”€ raw/policies/              # 8 synthetic policy documents
+â”œâ”€â”€ src/
+â”‚   â”œâ”€â”€ setup_duckdb.py            # builds priorauth.duckdb from the CSVs
+â”‚   â”œâ”€â”€ rag/                       # rag_pipeline.py, retrieve_policy.py, letter.py, eval_letters.py
+â”‚   â”œâ”€â”€ agent/                     # evaluate_claim.py, agent_graph.py, agent_tools.py, llm_guard.py, eval_tools.py
+â”‚   â”œâ”€â”€ mcp_servers/               # policy_server.py (2), submission_server.py + submission_core.py (3), mini_mcp.py, tests
+â”‚   â””â”€â”€ ui/data_panel.py           # DuckDB helpers
+â”œâ”€â”€ scripts/                       # data generators, apply_designed_cases.py
+â”œâ”€â”€ analysis/                      # results files, designed_cases.csv, adjudication.md, label locks
+â”œâ”€â”€ docs/                          # vector_db_choice.md, mcp_design.md, day1_decision.md, rekha_agent_rules_evaluation.md
+â”œâ”€â”€ preflight_check.py             # whole-project check
+â”œâ”€â”€ check_new_data.py              # data report and designed-claims check
+â”œâ”€â”€ test_*.py                      # test suites
+â””â”€â”€ requirements.txt
 ```
 
 ---
@@ -165,26 +353,16 @@ priorauth-pilot/
 ## Data and policies
 
 ### Data
-<<<<<<< HEAD
-- **Patients:** 100 synthetic patients (P1000–P1099), ages 18–84, insured by `SampleCommercial` or Medicare.
-- **Claims:** 604. 530 generated claims (C10000–C10529) across all procedure groups and office visits, plus 74 designed claims for total knee arthroplasty, lumbar injection and CPAP (half meet the criteria, half fail exactly one rule; set by `scripts/apply_designed_cases.py`).
+- **Patients:** 100 synthetic patients (P1000â€“P1099), ages 18â€“84, insured by `SampleCommercial` or Medicare.
+- **Claims:** 604. 530 generated claims (C10000â€“C10529) across all procedure groups and office visits, plus 74 designed claims for total knee arthroplasty, lumbar injection and CPAP (half meet the criteria, half fail exactly one rule; set by `scripts/apply_designed_cases.py`).
 - **Clinical data:** one row per claim with procedure-specific fields. The designed claims have explicit values; the clinical values of the 530 generated claims are empty in the final data.
 - **Procedures:** 17 codes: the 15 policy-library codes and two office-visit codes.
 
 ### Policies
 Eight synthetic policies, written by the team in their own words. Real payer policies are copyrighted and contain AMA-licensed CPT content, so none was copied.
-=======
-- **Patients:** 100 synthetic patients, ages 18–82, with IDs P1000–P1099. All belong to SampleCommercial or Medicare with varied MAC jurisdictions.
-- **Claims:** 530 original claims (C10000–C10529) of various procedures and outcomes, plus 74 designed test claims (IDs after C10529) for the lumbar injection, total knee replacement and CPAP rules: half meet the criteria and half fail exactly one rule.
-- **Clinical data:** 604 rows (one per claim), with procedure-specific fields (radiculopathy, functional_limitation, imaging_guidance, etc.). Most fields are empty; the designed test claims have explicit values. The values of the older claims are not in the final file (they remain in git history).
-- **Procedures:** 17 codes in the dataset (lumbar MRI with/without contrast, lumbar injection interlaminar/transforaminal, knee MRI, total knee arthroplasty, brain MRI, sleep testing, CPAP, office visits).
-
-### Policies
-**Eight synthetic policies**, written in our own words. Real payer pages were used only as a structural reference, because real payer policies are copyrighted and contain AMA-licensed CPT content.
->>>>>>> a07632d47530ef83527dba2f8686716a3ef35ec9
 
 | Policy | Payer | Procedure codes | Region |
-|--------|-------|-----------------|--------|
+|---|---|---|---|
 | Lumbar spine MRI (LCD-style) | Medicare | 72148, 72149, 72158 | JK |
 | Lumbar spine MRI | SampleCommercial | 72148, 72149, 72158 | national |
 | Cervical spine MRI | SampleCommercial | 72141 | national |
@@ -194,21 +372,12 @@ Eight synthetic policies, written by the team in their own words. Real payer pol
 | Total knee arthroplasty | SampleCommercial | 27447 | national |
 | Sleep apnea testing and CPAP | SampleCommercial | 95806, G0399, 95810, 95811, E0601 | national |
 
-<<<<<<< HEAD
 `SampleCommercial` is a fictional payer. The only Medicare policy is lumbar MRI in region JK (CT, ME, MA, NH, RI, VT, NY); every other Medicare request finds no policy and goes to a person. The policies are split into 46 sections; each rule cites one by its ID (for example `commercial_lumbar_mri::medical_necessity_criteria`).
-=======
-SampleCommercial is a fictional payer. The only Medicare policy is for lumbar MRI in region JK (CT, ME, MA, NH, RI, VT, NY); every other Medicare request correctly finds no policy and goes to a person.
-
-- **46 sections (chunks):** the policies are split into sections for retrieval.
-- **Rules:** Each rule cites a specific section. Example: `lumbar_r1` (6 weeks of treatment, or a red flag) cites `commercial_lumbar_mri::medical_necessity_criteria` for commercial claims and the Medicare policy's coverage and red-flag sections for Medicare claims.
-- **Criteria YAML:** `config/criteria_rules.yaml` holds all 26 rules. Rule IDs (lumbar_r1, lumbar_r2, esi_r1, esi_r2, esi_r3, tka_r1, tka_r2, tka_r3, etc.) are the names used in assessments and in the labeling guide.
->>>>>>> a07632d47530ef83527dba2f8686716a3ef35ec9
 
 ---
 
 ## Limitations
 
-<<<<<<< HEAD
 - **Synthetic data and policies.** Nothing here says anything about a real payer or clinical outcome.
 - **Narrow coverage.** 8 procedure groups; one Medicare policy (lumbar MRI, region JK).
 - **Small, internal evaluations.** 22 own and 39 blind retrieval questions; 21 blind "not covered" questions; 35 labeled claims, labeled by teammates with feedback from the rules owner.
@@ -217,42 +386,19 @@ SampleCommercial is a fictional payer. The only Medicare policy is for lumbar MR
 - **The commercial lumbar surgery-candidate rule is switched off**, which the independent evaluation identified as the main gap.
 - **Simulated submission.** Real PA uses the X12 278 transaction; the real route would be Da Vinci PAS (FHIR).
 - **No authentication or audit trail** in the app.
-=======
-### Known limitations
-- **Medicare coverage is narrow:** Only lumbar MRI in region JK has a Medicare policy. Every other Medicare request is NOT_ASSESSED and goes to a person. Local Coverage Determinations (LCDs) are region-specific; a full system would need many region-specific policies.
-- **Limited procedure coverage:** Only 8 procedure groups. A production system would cover 50+ procedures.
-- **Synthetic data:** All patients, claims, policies and rules are synthetic for educational use. No real medical or payer data.
-- **No real submission:** The "submit" button is simulated. No real payer integration, no status tracking.
-- **Groq-only LLM:** Letter drafting uses Groq (openai/gpt-oss-120b, free tier). Production would need a licensed provider.
-- **No authentication:** The app has no login or audit trail. Production would need HIPAA compliance (encryption, access logs, audit trail).
-- **Clinical values of the older claims are empty in the final data.** All 35 sampled claims for the independent evaluation had none, so most labels test whether missing facts lead to a request for documents, plus the weeks, red-flag and payer rules. The clinical rules are tested on the 74 designed claims and in `test_rules.py`.
-- **The independent evaluation is internal and small:** the labelers are teammates, not outside experts; they received two rounds of feedback on policy misreadings from the owner of the rules; the agent was never run on the claims before labeling.
-- **The commercial lumbar surgery-candidate criterion** (`lumbar_r2`) is written but switched off, so the agent does not check it yet. The independent evaluation found this gap (four of its five disagreements); switching the rule on is the fix. **The independent evaluation found this gap:** four of its five disagreements are lumbar claims where the policy needs a surgery-candidate fact that is empty.
-- **I did not build** the appeal-draft step (Day 1, step 7) or a real claims server (MCP server 1).
-
-### Next steps for production
-1. **Obtain real policies** from payers and encode them in YAML.
-2. **Replace the simulated submission** (MCP server 3) with a real payer interface (Da Vinci PAS over FHIR, X12 278), and build MCP server 1 for claims data.
-3. **Add authentication, encryption and audit logging** (HIPAA).
-4. **Expand rule coverage** (50+ procedures, Medicare LCDs, edge cases).
-5. **Integrate with EHR/billing systems** to fetch real claims.
-6. **User research** with providers and payers to refine the UI and routing logic.
-7. **A/B test** the system against manual review to measure time and accuracy gains.
->>>>>>> a07632d47530ef83527dba2f8686716a3ef35ec9
 
 ---
 
 ## Team contributions
 
-<<<<<<< HEAD
-### Nancy Taswala – Data engineering
+### Nancy Taswala â€“ Data engineering
 - Generated the synthetic data: 100 patients and 530 claims across all procedure groups and office visits (`scripts/` generators)
 - Snowflake schema and dbt models for the warehouse; local DuckDB build from the CSV files (`src/setup_duckdb.py`)
 - Data for the rules: the `place_of_service` column, the `CLAIM_CLINICAL` table (28 procedure-specific fields), 211 claims for the six new procedure groups, the `surgical_candidate` backfill for 131 commercial lumbar MRI claims (in earlier versions of the data; the final clinical file does not carry the values of the generated claims), and Medicare claims outside region JK for the no-policy path
 - Data fixes found in testing: procedure codes stored as text (so E0601 and G0399 are valid) and duplicated batches removed
 - Labeled 18 claims for the independent evaluation from the policy text
 
-### Yashasvi Nagar – Policy retrieval, letters and app
+### Yashasvi Nagar â€“ Policy retrieval, letters and app
 - Wrote the 8 synthetic policies; section chunking, embeddings, FAISS and reranker; retrieval evaluation on own and blind questions
 - `retrieve_policy()` with payer/region filtering and a `reason` field; the citation checker for the rules
 - "Not covered" detection: reranker threshold (a negative result) and LLM answerability check
@@ -262,7 +408,7 @@ SampleCommercial is a fictional payer. The only Medicare policy is for lumbar MR
 - Integration checks: diagnosed the result-key rename that broke the app, the CPAP code stored as a number, and the designed and already-seen claims in the labeling sheet; completed the procedures table to 17 codes; restored the `.gitignore` protections
 - Full account: `docs/vector_db_choice.md`
 
-### Avadhanam Vinaya Rekha – Agent, rules and evaluation
+### Avadhanam Vinaya Rekha â€“ Agent, rules and evaluation
 - Designed the 7-step agentic loop and the rule that the agent assesses and a person decides; set the wording and the automated check that enforces it
 - Rules engine for 8 procedure groups (26 rules) with policy citations, labeled team assumptions, missing-value handling and the knee gray zone
 - LangGraph agent (7 timed steps), tools adapter, MCP server 3 (simulated submission) and fallback server, credit guard for LLM letters
@@ -270,94 +416,14 @@ SampleCommercial is a fictional payer. The only Medicare policy is for lumbar MR
 - Automated test suites, pre-demo check, data checks and the 74 designed claims
 - Evaluation tools (labeling sheet and guide, split and merge, scoring with a lock, timing), the independent evaluation process, the scoring and the adjudication
 - Full account, with decisions and the problems found and fixed: [`docs/rekha_agent_rules_evaluation.md`](docs/rekha_agent_rules_evaluation.md)
-=======
-### "No policy for payer/region"
-The only Medicare policy is lumbar MRI in region JK; all other Medicare requests, and procedures outside the library, are NOT_ASSESSED and go to a person. Add policies in `data/raw/policies/` and re-run `python src/rag/rag_pipeline.py build`.
-
-### App won't start (Streamlit error)
-Verify the database was built:
-```bash
-python src/setup_duckdb.py
-```
-Check that `priorauth.duckdb` exists in the project root.
-
-### Letter won't draft / "API key missing"
-Template letters work without an API key. For Groq letters, add `GROQ_API_KEY` to `.env`:
-```
-GROQ_API_KEY=your_key_here
-```
-Restart the app. Check `logs/` for errors.
-
-### Tests fail: "field X is None"
-The test data may be missing a clinical field. Re-run the data setup, then the data report:
-```bash
-python src/setup_duckdb.py
-python check_new_data.py
-python test_evaluate_claim.py
-```
-
-### The database is "not a valid DuckDB file" or looks out of date
-Delete `priorauth.duckdb` and rebuild it: `python src/setup_duckdb.py`. The database is not stored in git; rebuild it after every change to the CSV files.
-
-### MCP server tests fail
-Ensure `PA_MCP=1` is set if testing MCP mode:
-```bash
-PA_MCP=1 python src/mcp_servers/test_policy_server.py --mcp
-```
-`mcp` 2.x renamed `FastMCP` to `MCPServer` (`mcp.server.mcpserver.MCPServer`); the servers try both and fall back to `mini_mcp.py`. After `pip install mcp`, if pip reports "httpcore requires h11<0.15", run `python -m pip install -U httpcore httpx` and then `python -m pip check`.
->>>>>>> a07632d47530ef83527dba2f8686716a3ef35ec9
 
 ---
 
 ## References
 
-<<<<<<< HEAD
 - Awan & Raza (2026). *AI-Generated Prior Authorization Letters: Strong Clinical Content, Weak Administrative Scaffolding.* arXiv:2603.29366.
 - American Medical Association. Prior Authorization Physician Survey. https://www.ama-assn.org
 - HL7 Da Vinci Prior Authorization Support (PAS). https://www.hl7.org/fhir/us/davinci-pas/
-- LangGraph: https://langchain-ai.github.io/langgraph/ · Model Context Protocol: https://modelcontextprotocol.io/
-- FAISS: https://faiss.ai/ · Sentence Transformers: https://www.sbert.net/ · Streamlit: https://docs.streamlit.io/
-=======
-- **Awan, M. S., & Raza, M.** (2026). *AI-Generated Prior Authorization Letters: Strong Clinical Content, Weak Administrative Scaffolding*. arXiv:2603.29366
-- **American Medical Association.** (2023). 2023 Prior Authorization Physician Survey. https://www.ama-assn.org
-- **LangGraph Documentation.** https://langchain-ai.github.io/langgraph/
-- **Streamlit Documentation.** https://docs.streamlit.io/
-- **FAISS Documentation.** https://faiss.ai/
-- **Sentence Transformers.** https://www.sbert.net/
-- [HL7 Da Vinci Prior Authorization Support](https://www.hl7.org/fhir/us/davinci-pas/)
+- LangGraph: https://langchain-ai.github.io/langgraph/ Â· Model Context Protocol: https://modelcontextprotocol.io/
+- FAISS: https://faiss.ai/ Â· Sentence Transformers: https://www.sbert.net/ Â· Streamlit: https://docs.streamlit.io/
 
----
-
-## Team contributions
-
-### Nancy Taswala - Data Engineering
-- Built DuckDB local warehouse with PATIENTS, CLAIMS, CLAIM_CLINICAL, POLICIES, PROCEDURES tables
-- 100 synthetic patients with demographic distribution
-- 530 production lumbar MRI claims with complete clinical data (28 fields per claim)
-- 74 designed test cases: 22 knee replacement, 36 epidural injection, 16 CPAP (each tests specific rules)
-- 17 procedure codes across all procedure groups
-- Data quality validation and git management
-
-### Yashasvi Nagar - Policy Retrieval & RAG
-- 8 synthetic policies written (1,200+ lines) covering all procedure groups
-- 46 policy chunks optimized for retrieval and embedding
-- Sentence-transformers embeddings + FAISS indexing + cross-encoder reranking
-- Policy retrieval accuracy: 85% at top-3 (blind questions)
-- Letter drafting with 10 automated checks: 100% pass rate on 81 template + Groq letters
-- "Not covered by policy" detection: LLM method achieves 100% recall on blind set
-- MCP server 2 (policy retrieval) implementation
-
-### Rekha (Avadhanam Vinaya) - Agent, rules and evaluation
-- Designed the 7-step agentic loop and the rule that the agent assesses and a person decides
-- Rules engine for 8 procedure groups (15 codes, 26 rules) with policy citations and labeled team assumptions; a missing value asks for documents; cases that need a clinical judgment go to a person
-- LangGraph agent (7 timed steps, 7.0 ms median), tools adapter, MCP server 3 with a fallback server, and the credit guard for AI letters
-- Cross-checked the rules against the team's data and policies and reported the problems found
-- 352 automated checks, a pre-demo check, data checks and 74 designed test claims
-- Evaluation tools and the independent evaluation process: teammates label and cross-review, the labels are locked, scoring is mechanical
-
----
-
-**Last updated:** November 30, 2026  
-**License:** Educational use only  
-**Questions?** Open an issue on GitHub or contact the team.
->>>>>>> a07632d47530ef83527dba2f8686716a3ef35ec9
