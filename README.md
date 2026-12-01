@@ -1,4 +1,4 @@
-﻿# PriorAuthPilot
+# PriorAuthPilot
 
 **Checks a prior authorization request against the payer's policy before it is submitted.**
 
@@ -6,7 +6,7 @@ PriorAuthPilot combines patient and claim data, retrieval of the applicable insu
 
 > **All data and policies in this project are synthetic.** The system assesses requests and recommends a next step; a person makes the final decision. Not for clinical or billing use.
 
-**Team:** Nancy Taswala (data engineering) Â· Yashasvi Nagar (policy retrieval, letters, app) Â· Avadhanam Vinaya Rekha (agent, rules, evaluation)
+**Team:** Nancy Taswala (data engineering) · Yashasvi Nagar (policy retrieval, letters, app) · Avadhanam Vinaya Rekha (agent, rules, evaluation)
 **Course:** DAMG 6300, Northeastern University, Fall 2026
 
 ## Contents
@@ -67,22 +67,22 @@ The words "approved", "denied" and "rejected" never appear in the app, the lette
 ## Architecture
 
 ```
-CSV data â”€â”€â–º DuckDB â”€â”€â–º 1. Ingest claim
-                           â”‚
-                           â–¼
+CSV data ──► DuckDB ──► 1. Ingest claim
+                           │
+                           ▼
                         2. Retrieve policy  (8 synthetic policies, 46 sections;
-                           â”‚                  MiniLM embeddings + FAISS + cross-encoder reranker;
-                           â”‚                  filter by payer, procedure, Medicare region)
-                           â”œâ”€â”€ no policy â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â–º 7. Route â†’ HUMAN_REVIEW
-                           â–¼
+                           │                  MiniLM embeddings + FAISS + cross-encoder reranker;
+                           │                  filter by payer, procedure, Medicare region)
+                           ├── no policy ──────────────────────────────► 7. Route → HUMAN_REVIEW
+                           ▼
                         3. Evaluate rules   (config/criteria_rules.yaml, each rule cites a section)
-                           â–¼
+                           ▼
                         4. Decide           (assessment + plain-language reason)
-                           â–¼
+                           ▼
                         5. Draft letter     (MEETS_CRITERIA / NEEDS_DOCS only; template by default)
-                           â–¼
+                           ▼
                         6. Check letter     (10 automated checks)
-                           â–¼
+                           ▼
                         7. Route            (READY_TO_SUBMIT / REQUEST_DOCUMENTATION / HUMAN_REVIEW)
 ```
 
@@ -90,7 +90,7 @@ The seven steps run as a **LangGraph** graph (`run_agent(claim_id)`), with an id
 
 | Layer | Technology |
 |---|---|
-| Data | CSV â†’ local DuckDB; Snowflake schema and dbt models |
+| Data | CSV → local DuckDB; Snowflake schema and dbt models |
 | Policy chunking | Split at each policy's section headings; sections over 180 words split into overlapping windows |
 | Embeddings | sentence-transformers `all-MiniLM-L6-v2` (384 dimensions) |
 | Vector search | FAISS `IndexFlatIP` (exact cosine similarity) |
@@ -187,7 +187,7 @@ Open the address shown in the terminal (normally http://localhost:8501).
 
 | Example claim | Expected |
 |---|---|
-| C10001 (commercial lumbar MRI, 3 weeks of treatment, no red flag) | `DOES_NOT_MEET_CRITERIA` â†’ human review, no letter |
+| C10001 (commercial lumbar MRI, 3 weeks of treatment, no red flag) | `DOES_NOT_MEET_CRITERIA` → human review, no letter |
 | C10286 (lumbar MRI with a red flag) | `MEETS_CRITERIA` through the red-flag exception |
 | C10203 (Medicare lumbar MRI, region JK) | Medicare policy for region JK is used |
 | C10000 (office visit) | `NOT_ASSESSED`, "may not require prior authorization" |
@@ -320,32 +320,32 @@ The 10 checks: billing code present, place of service present, a real authorizat
 
 ```
 priorauth-pilot/
-â”œâ”€â”€ app.py                         # Streamlit app
-â”œâ”€â”€ app_panels/                    # ui.py (shared components), policy_panel.py, report_pdf.py
-â”œâ”€â”€ assets/                        # logo
-â”œâ”€â”€ .streamlit/config.toml         # app theme
-â”œâ”€â”€ config/
-â”‚   â”œâ”€â”€ criteria_rules.yaml        # the 26 rules
-â”‚   â”œâ”€â”€ chunking_strategy.yaml     # policy files and chunking settings
-â”‚   â”œâ”€â”€ state_jurisdiction.yaml    # state â†’ Medicare region
-â”‚   â””â”€â”€ *.yaml                     # blind and calibration question sets, "not covered" threshold
-â”œâ”€â”€ data/
-â”‚   â”œâ”€â”€ patients_sample.csv, claims_sample.csv, claim_clinical_sample.csv
-â”‚   â”œâ”€â”€ procedures_sample.csv, policies_sample.csv
-â”‚   â””â”€â”€ raw/policies/              # 8 synthetic policy documents
-â”œâ”€â”€ src/
-â”‚   â”œâ”€â”€ setup_duckdb.py            # builds priorauth.duckdb from the CSVs
-â”‚   â”œâ”€â”€ rag/                       # rag_pipeline.py, retrieve_policy.py, letter.py, eval_letters.py
-â”‚   â”œâ”€â”€ agent/                     # evaluate_claim.py, agent_graph.py, agent_tools.py, llm_guard.py, eval_tools.py
-â”‚   â”œâ”€â”€ mcp_servers/               # policy_server.py (2), submission_server.py + submission_core.py (3), mini_mcp.py, tests
-â”‚   â””â”€â”€ ui/data_panel.py           # DuckDB helpers
-â”œâ”€â”€ scripts/                       # data generators, apply_designed_cases.py
-â”œâ”€â”€ analysis/                      # results files, designed_cases.csv, adjudication.md, label locks
-â”œâ”€â”€ docs/                          # vector_db_choice.md, mcp_design.md, day1_decision.md, rekha_agent_rules_evaluation.md
-â”œâ”€â”€ preflight_check.py             # whole-project check
-â”œâ”€â”€ check_new_data.py              # data report and designed-claims check
-â”œâ”€â”€ test_*.py                      # test suites
-â””â”€â”€ requirements.txt
+├── app.py                         # Streamlit app
+├── app_panels/                    # ui.py (shared components), policy_panel.py, report_pdf.py
+├── assets/                        # logo
+├── .streamlit/config.toml         # app theme
+├── config/
+│   ├── criteria_rules.yaml        # the 26 rules
+│   ├── chunking_strategy.yaml     # policy files and chunking settings
+│   ├── state_jurisdiction.yaml    # state → Medicare region
+│   └── *.yaml                     # blind and calibration question sets, "not covered" threshold
+├── data/
+│   ├── patients_sample.csv, claims_sample.csv, claim_clinical_sample.csv
+│   ├── procedures_sample.csv, policies_sample.csv
+│   └── raw/policies/              # 8 synthetic policy documents
+├── src/
+│   ├── setup_duckdb.py            # builds priorauth.duckdb from the CSVs
+│   ├── rag/                       # rag_pipeline.py, retrieve_policy.py, letter.py, eval_letters.py
+│   ├── agent/                     # evaluate_claim.py, agent_graph.py, agent_tools.py, llm_guard.py, eval_tools.py
+│   ├── mcp_servers/               # policy_server.py (2), submission_server.py + submission_core.py (3), mini_mcp.py, tests
+│   └── ui/data_panel.py           # DuckDB helpers
+├── scripts/                       # data generators, apply_designed_cases.py
+├── analysis/                      # results files, designed_cases.csv, adjudication.md, label locks
+├── docs/                          # vector_db_choice.md, mcp_design.md, day1_decision.md, rekha_agent_rules_evaluation.md
+├── preflight_check.py             # whole-project check
+├── check_new_data.py              # data report and designed-claims check
+├── test_*.py                      # test suites
+└── requirements.txt
 ```
 
 ---
@@ -353,8 +353,8 @@ priorauth-pilot/
 ## Data and policies
 
 ### Data
-- **Patients:** 100 synthetic patients (P1000â€“P1099), ages 18â€“84, insured by `SampleCommercial` or Medicare.
-- **Claims:** 604. 530 generated claims (C10000â€“C10529) across all procedure groups and office visits, plus 74 designed claims for total knee arthroplasty, lumbar injection and CPAP (half meet the criteria, half fail exactly one rule; set by `scripts/apply_designed_cases.py`).
+- **Patients:** 100 synthetic patients (P1000–P1099), ages 18–84, insured by `SampleCommercial` or Medicare.
+- **Claims:** 604. 530 generated claims (C10000–C10529) across all procedure groups and office visits, plus 74 designed claims for total knee arthroplasty, lumbar injection and CPAP (half meet the criteria, half fail exactly one rule; set by `scripts/apply_designed_cases.py`).
 - **Clinical data:** one row per claim with procedure-specific fields. The designed claims have explicit values; the clinical values of the 530 generated claims are empty in the final data.
 - **Procedures:** 17 codes: the 15 policy-library codes and two office-visit codes.
 
@@ -391,14 +391,14 @@ Eight synthetic policies, written by the team in their own words. Real payer pol
 
 ## Team contributions
 
-### Nancy Taswala â€“ Data engineering
+### Nancy Taswala – Data engineering
 - Generated the synthetic data: 100 patients and 530 claims across all procedure groups and office visits (`scripts/` generators)
 - Snowflake schema and dbt models for the warehouse; local DuckDB build from the CSV files (`src/setup_duckdb.py`)
 - Data for the rules: the `place_of_service` column, the `CLAIM_CLINICAL` table (28 procedure-specific fields), 211 claims for the six new procedure groups, the `surgical_candidate` backfill for 131 commercial lumbar MRI claims (in earlier versions of the data; the final clinical file does not carry the values of the generated claims), and Medicare claims outside region JK for the no-policy path
 - Data fixes found in testing: procedure codes stored as text (so E0601 and G0399 are valid) and duplicated batches removed
 - Labeled 18 claims for the independent evaluation from the policy text
 
-### Yashasvi Nagar â€“ Policy retrieval, letters and app
+### Yashasvi Nagar – Policy retrieval, letters and app
 - Wrote the 8 synthetic policies; section chunking, embeddings, FAISS and reranker; retrieval evaluation on own and blind questions
 - `retrieve_policy()` with payer/region filtering and a `reason` field; the citation checker for the rules
 - "Not covered" detection: reranker threshold (a negative result) and LLM answerability check
@@ -408,7 +408,7 @@ Eight synthetic policies, written by the team in their own words. Real payer pol
 - Integration checks: diagnosed the result-key rename that broke the app, the CPAP code stored as a number, and the designed and already-seen claims in the labeling sheet; completed the procedures table to 17 codes; restored the `.gitignore` protections
 - Full account: `docs/vector_db_choice.md`
 
-### Avadhanam Vinaya Rekha â€“ Agent, rules and evaluation
+### Avadhanam Vinaya Rekha – Agent, rules and evaluation
 - Designed the 7-step agentic loop and the rule that the agent assesses and a person decides; set the wording and the automated check that enforces it
 - Rules engine for 8 procedure groups (26 rules) with policy citations, labeled team assumptions, missing-value handling and the knee gray zone
 - LangGraph agent (7 timed steps), tools adapter, MCP server 3 (simulated submission) and fallback server, credit guard for LLM letters
@@ -424,6 +424,5 @@ Eight synthetic policies, written by the team in their own words. Real payer pol
 - Awan & Raza (2026). *AI-Generated Prior Authorization Letters: Strong Clinical Content, Weak Administrative Scaffolding.* arXiv:2603.29366.
 - American Medical Association. Prior Authorization Physician Survey. https://www.ama-assn.org
 - HL7 Da Vinci Prior Authorization Support (PAS). https://www.hl7.org/fhir/us/davinci-pas/
-- LangGraph: https://langchain-ai.github.io/langgraph/ Â· Model Context Protocol: https://modelcontextprotocol.io/
-- FAISS: https://faiss.ai/ Â· Sentence Transformers: https://www.sbert.net/ Â· Streamlit: https://docs.streamlit.io/
-
+- LangGraph: https://langchain-ai.github.io/langgraph/ · Model Context Protocol: https://modelcontextprotocol.io/
+- FAISS: https://faiss.ai/ · Sentence Transformers: https://www.sbert.net/ · Streamlit: https://docs.streamlit.io/
