@@ -1,0 +1,53 @@
+(database: duckdb)
+================================================================
+LABELED SET EVALUATION   labeled_test_set.csv   2026-11-30 17:44
+================================================================
+Claims labeled: 35   scored: 35   not found: 0
+
+  Decision correct         30/35 (86%)
+  Routing correct          30/35 (86%)
+  Failed rules correct     35/35 (100%)
+  Needs-judgment correct   35/35 (100%)
+  ALL checks correct       30/35 (86%)
+
+By procedure group (all checks correct):
+  (not in library)             2/2 (100%)
+  brain_mri                    4/4 (100%)
+  cervical_mri                 4/4 (100%)
+  knee_mri                     3/4 (75%)
+  lumbar_esi                   5/5 (100%)
+  lumbar_mri                   4/8 (50%)
+  sleep_testing                4/4 (100%)
+  total_knee_arthroplasty      4/4 (100%)
+
+Decision confusion (rows = expected, columns = actual):
+                            DOES_NOT_MEET_  MEETS_CRITERIA      NEEDS_DOCS    NOT_ASSESSED
+  DOES_NOT_MEET_CRITERIA                 5               0               0               0
+  MEETS_CRITERIA                         0               3               1               0
+  NEEDS_DOCS                             0               4              10               0
+  NOT_ASSESSED                           0               0               0              12
+
+Disagreements (5). Do NOT change a label to match the agent: decide who is right from the policy text.
+
+  C10187 (72149, lumbar_mri): differs on decision, routing
+      expected: NEEDS_DOCS / REQUEST_DOCUMENTATION / failed none / judgment False
+      agent:    MEETS_CRITERIA / READY_TO_SUBMIT / failed none / judgment False
+      agent's reason: Meets the criteria that can be checked (2 of 2 rules passed). Some policy items could not be checked with our data (listed below).
+  C10120 (72148, lumbar_mri): differs on decision, routing
+      expected: NEEDS_DOCS / REQUEST_DOCUMENTATION / failed none / judgment False
+      agent:    MEETS_CRITERIA / READY_TO_SUBMIT / failed none / judgment False
+      agent's reason: Meets the criteria that can be checked (2 of 2 rules passed). Some policy items could not be checked with our data (listed below).
+  C10305 (72149, lumbar_mri): differs on decision, routing
+      expected: NEEDS_DOCS / REQUEST_DOCUMENTATION / failed none / judgment False
+      agent:    MEETS_CRITERIA / READY_TO_SUBMIT / failed none / judgment False
+      agent's reason: Meets the criteria that can be checked (2 of 2 rules passed). Some policy items could not be checked with our data (listed below).
+  C10204 (72158, lumbar_mri): differs on decision, routing
+      expected: NEEDS_DOCS / REQUEST_DOCUMENTATION / failed none / judgment False
+      agent:    MEETS_CRITERIA / READY_TO_SUBMIT / failed none / judgment False
+      agent's reason: Meets the criteria that can be checked (2 of 2 rules passed). Some policy items could not be checked with our data (listed below).
+  C10382 (73721, knee_mri): differs on decision, routing
+      expected: MEETS_CRITERIA / READY_TO_SUBMIT / failed none / judgment False
+      agent:    NEEDS_DOCS / REQUEST_DOCUMENTATION / failed none / judgment False
+      agent's reason: More documentation is needed before this can be assessed. Missing: Rule 1: weight-bearing X-ray done, acute injury.
+
+Labels locked now (labeled_test_set.lock): a later change will be flagged.

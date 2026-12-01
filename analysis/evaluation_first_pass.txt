@@ -1,0 +1,109 @@
+(database: duckdb)
+================================================================
+LABELED SET EVALUATION   labeled_first_pass.csv   2026-11-30 17:44
+================================================================
+Claims labeled: 35   scored: 35   not found: 0
+
+  Decision correct         28/35 (80%)
+  Routing correct          28/35 (80%)
+  Failed rules correct     28/35 (80%)
+  Needs-judgment correct   35/35 (100%)
+  ALL checks correct       25/35 (71%)
+
+By procedure group (all checks correct):
+  (not in library)             2/2 (100%)
+  brain_mri                    4/4 (100%)
+  cervical_mri                 4/4 (100%)
+  knee_mri                     3/4 (75%)
+  lumbar_esi                   2/5 (40%)
+  lumbar_mri                   5/8 (62%)
+  sleep_testing                4/4 (100%)
+  total_knee_arthroplasty      1/4 (25%)
+
+Decision confusion (rows = expected, columns = actual):
+                            DOES_NOT_MEET_  MEETS_CRITERIA      NEEDS_DOCS    NOT_ASSESSED
+  DOES_NOT_MEET_CRITERIA                 3               1               1               0
+  MEETS_CRITERIA                         0               5               1               0
+  NEEDS_DOCS                             2               1               8               0
+  NOT_ASSESSED                           0               0               1              12
+
+Disagreements (10). Do NOT change a label to match the agent: decide who is right from the policy text.
+
+  C10085 (72148, lumbar_mri): differs on failed_rules
+      expected: DOES_NOT_MEET_CRITERIA / HUMAN_REVIEW / failed ['lumbar_r1', 'lumbar_r2'] / judgment False
+      agent:    DOES_NOT_MEET_CRITERIA / HUMAN_REVIEW / failed ['lumbar_r1'] / judgment False
+      agent's reason: Does not meet the policy criteria. Rule 1: 2 weeks of conservative treatment (policy needs 6 or more) and no red flag. Not checked (no data): pre-operative planning, a separate pathway in this policy.
+  C10305 (72149, lumbar_mri): differs on decision, routing, failed_rules
+      expected: DOES_NOT_MEET_CRITERIA / HUMAN_REVIEW / failed ['lumbar_r1'] / judgment False
+      agent:    MEETS_CRITERIA / READY_TO_SUBMIT / failed none / judgment False
+      agent's reason: Meets the criteria that can be checked (2 of 2 rules passed). Some policy items could not be checked with our data (listed below).
+  C10204 (72158, lumbar_mri): differs on decision, routing
+      expected: NEEDS_DOCS / REQUEST_DOCUMENTATION / failed none / judgment False
+      agent:    MEETS_CRITERIA / READY_TO_SUBMIT / failed none / judgment False
+      agent's reason: Meets the criteria that can be checked (2 of 2 rules passed). Some policy items could not be checked with our data (listed below).
+  C10440 (64483, lumbar_esi): differs on failed_rules
+      expected: DOES_NOT_MEET_CRITERIA / HUMAN_REVIEW / failed ['esi_r1', 'esi_r2'] / judgment False
+      agent:    DOES_NOT_MEET_CRITERIA / HUMAN_REVIEW / failed ['esi_r2'] / judgment False
+      agent's reason: Does not meet the policy criteria. Rule 2: needs 4+ weeks of treatment (2 weeks), functional limitation, imaging guidance and an active treatment program.
+  C10438 (62323, lumbar_esi): differs on decision, routing, failed_rules
+      expected: DOES_NOT_MEET_CRITERIA / HUMAN_REVIEW / failed ['esi_r1'] / judgment False
+      agent:    NEEDS_DOCS / REQUEST_DOCUMENTATION / failed none / judgment False
+      agent's reason: More documentation is needed before this can be assessed. Missing: Rule 1: radiculopathy; Rule 2: functional limitation, imaging guidance planned, active treatment program; Rule 3: epidural injections
+  C10446 (64483, lumbar_esi): differs on decision, routing
+      expected: MEETS_CRITERIA / READY_TO_SUBMIT / failed none / judgment False
+      agent:    NEEDS_DOCS / REQUEST_DOCUMENTATION / failed none / judgment False
+      agent's reason: More documentation is needed before this can be assessed. Missing: Rule 1: radiculopathy; Rule 2: functional limitation, imaging guidance planned, active treatment program; Rule 3: epidural injections
+  C10382 (73721, knee_mri): differs on decision, routing
+      expected: NOT_ASSESSED / HUMAN_REVIEW / failed none / judgment False
+      agent:    NEEDS_DOCS / REQUEST_DOCUMENTATION / failed none / judgment False
+      agent's reason: More documentation is needed before this can be assessed. Missing: Rule 1: weight-bearing X-ray done, acute injury.
+  C10452 (27447, total_knee_arthroplasty): differs on decision, routing, failed_rules
+      expected: NEEDS_DOCS / REQUEST_DOCUMENTATION / failed none / judgment False
+      agent:    DOES_NOT_MEET_CRITERIA / HUMAN_REVIEW / failed ['tka_r2'] / judgment False
+      agent's reason: Does not meet the policy criteria. Rule 2: needs 3+ months of treatment (9 weeks), functional limitation, and weight counseling if BMI is 35 or higher (BMI not documented).
+  C10456 (27447, total_knee_arthroplasty): differs on decision, routing, failed_rules
+      expected: NEEDS_DOCS / REQUEST_DOCUMENTATION / failed none / judgment False
+      agent:    DOES_NOT_MEET_CRITERIA / HUMAN_REVIEW / failed ['tka_r2'] / judgment False
+      agent's reason: Does not meet the policy criteria. Rule 2: needs 3+ months of treatment (9 weeks), functional limitation, and weight counseling if BMI is 35 or higher (BMI not documented).
+  C10474 (27447, total_knee_arthroplasty): differs on failed_rules
+      expected: DOES_NOT_MEET_CRITERIA / HUMAN_REVIEW / failed ['tka_r1', 'tka_r2'] / judgment False
+      agent:    DOES_NOT_MEET_CRITERIA / HUMAN_REVIEW / failed ['tka_r2'] / judgment False
+      agent's reason: Does not meet the policy criteria. Rule 2: needs 3+ months of treatment (4 weeks), functional limitation, and weight counseling if BMI is 35 or higher (BMI not documented).
+
+Problems with the labeled file:
+  [WARN] row 2 (C10187): labeled_by and reviewed_by must both be filled in (a second person reviews every label)
+  [WARN] row 3 (C10120): labeled_by and reviewed_by must both be filled in (a second person reviews every label)
+  [WARN] row 4 (C10215): labeled_by and reviewed_by must both be filled in (a second person reviews every label)
+  [WARN] row 5 (C10085): labeled_by and reviewed_by must both be filled in (a second person reviews every label)
+  [WARN] row 6 (C10310): labeled_by and reviewed_by must both be filled in (a second person reviews every label)
+  [WARN] row 7 (C10305): labeled_by and reviewed_by must both be filled in (a second person reviews every label)
+  [WARN] row 8 (C10204): labeled_by and reviewed_by must both be filled in (a second person reviews every label)
+  [WARN] row 9 (C10141): labeled_by and reviewed_by must both be filled in (a second person reviews every label)
+  [WARN] row 10 (C10332): labeled_by and reviewed_by must both be filled in (a second person reviews every label)
+  [WARN] row 11 (C10347): labeled_by and reviewed_by must both be filled in (a second person reviews every label)
+  [WARN] row 12 (C10333): labeled_by and reviewed_by must both be filled in (a second person reviews every label)
+  [WARN] row 13 (C10341): labeled_by and reviewed_by must both be filled in (a second person reviews every label)
+  [WARN] row 14 (C10519): labeled_by and reviewed_by must both be filled in (a second person reviews every label)
+  [WARN] row 15 (C10520): labeled_by and reviewed_by must both be filled in (a second person reviews every label)
+  [WARN] row 16 (C10523): labeled_by and reviewed_by must both be filled in (a second person reviews every label)
+  [WARN] row 17 (C10521): labeled_by and reviewed_by must both be filled in (a second person reviews every label)
+  [WARN] row 18 (C10179): labeled_by and reviewed_by must both be filled in (a second person reviews every label)
+  [WARN] row 19 (C10228): labeled_by and reviewed_by must both be filled in (a second person reviews every label)
+  [WARN] row 20 (C10439): labeled_by and reviewed_by must both be filled in (a second person reviews every label)
+  [WARN] row 21 (C10434): labeled_by and reviewed_by must both be filled in (a second person reviews every label)
+  [WARN] row 22 (C10440): labeled_by and reviewed_by must both be filled in (a second person reviews every label)
+  [WARN] row 23 (C10438): labeled_by and reviewed_by must both be filled in (a second person reviews every label)
+  [WARN] row 24 (C10446): labeled_by and reviewed_by must both be filled in (a second person reviews every label)
+  [WARN] row 25 (C10402): labeled_by and reviewed_by must both be filled in (a second person reviews every label)
+  [WARN] row 26 (C10407): labeled_by and reviewed_by must both be filled in (a second person reviews every label)
+  [WARN] row 27 (C10412): labeled_by and reviewed_by must both be filled in (a second person reviews every label)
+  [WARN] row 28 (C10413): labeled_by and reviewed_by must both be filled in (a second person reviews every label)
+  [WARN] row 29 (C10383): labeled_by and reviewed_by must both be filled in (a second person reviews every label)
+  [WARN] row 30 (C10349): labeled_by and reviewed_by must both be filled in (a second person reviews every label)
+  [WARN] row 31 (C10377): labeled_by and reviewed_by must both be filled in (a second person reviews every label)
+  [WARN] row 33 (C10452): labeled_by and reviewed_by must both be filled in (a second person reviews every label)
+  [WARN] row 34 (C10456): labeled_by and reviewed_by must both be filled in (a second person reviews every label)
+  [WARN] row 35 (C10463): labeled_by and reviewed_by must both be filled in (a second person reviews every label)
+  [WARN] row 36 (C10474): labeled_by and reviewed_by must both be filled in (a second person reviews every label)
+
+Labels locked now (labeled_first_pass.lock): a later change will be flagged.
