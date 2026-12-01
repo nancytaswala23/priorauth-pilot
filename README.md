@@ -102,8 +102,6 @@ The seven steps run as a **LangGraph** graph (`run_agent(claim_id)`), with an id
 | MCP | `mcp` 2.x over stdio, with a built-in fallback server |
 | App and report | Streamlit; ReportLab (PDF) |
 
-**Built:** data layer, policy retrieval, rules, LangGraph agent, letter drafting and checks, "not covered" detection, MCP server 2 (policy retrieval) and server 3 (simulated submission), Streamlit app, PDF report, evaluation tools.
-
 ---
 
 ## Setup guide
