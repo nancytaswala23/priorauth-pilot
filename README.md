@@ -395,6 +395,7 @@ Eight synthetic policies, written by the team in their own words. Real payer pol
 - Data for the rules: the `place_of_service` column, the `CLAIM_CLINICAL` table (28 procedure-specific fields), 211 claims for the six new procedure groups, the `surgical_candidate` backfill for 131 commercial lumbar MRI claims (in earlier versions of the data; the final clinical file does not carry the values of the generated claims), and Medicare claims outside region JK for the no-policy path
 - Data fixes found in testing: procedure codes stored as text (so E0601 and G0399 are valid) and duplicated batches removed
 - Labeled 18 claims for the independent evaluation from the policy text
+- The Streamlit data panel and the first combined app (Nov 5)
 
 ### Yashasvi Nagar – Policy retrieval, letters and app
 - Wrote the 8 synthetic policies; section chunking, embeddings, FAISS and reranker; retrieval evaluation on own and blind questions
@@ -402,7 +403,7 @@ Eight synthetic policies, written by the team in their own words. Real payer pol
 - "Not covered" detection: reranker threshold (a negative result) and LLM answerability check
 - Letter drafting with 10 automated checks and template fallback; letter evaluation across all 8 procedure groups
 - MCP server 2 (policy retrieval), version-tolerant with a fallback server
-- The Streamlit app (claim selector, Data / Policy / Assessment / Summary tabs, theme, logo) and the PDF report
+- The app redesign (claim selector, Policy / Assessment / Summary tabs, theme, logo) and the PDF report, building on the first combined app
 - Integration checks: diagnosed the result-key rename that broke the app, the CPAP code stored as a number, and the designed and already-seen claims in the labeling sheet; completed the procedures table to 17 codes; restored the `.gitignore` protections
 - Full account: `docs/vector_db_choice.md`
 
