@@ -22,7 +22,7 @@ PriorAuthPilot combines patient and claim data, retrieval of the applicable insu
 - [Limitations](#limitations)
 - [Team contributions](#team-contributions)
 - [References](#references)
-
+[Project log](docs/project_log.md): dated milestones, decisions and problems fixed
 ---
 
 ## The problem
@@ -416,6 +416,7 @@ Eight synthetic policies, written by the team in their own words. Real payer pol
 - Evaluation tools (labeling sheet and guide, split and merge, scoring with a lock, timing), the independent evaluation process, the scoring and the adjudication
 - Full account, with decisions and the problems found and fixed: [`docs/rekha_agent_rules_evaluation.md`](docs/rekha_agent_rules_evaluation.md)
 
+The full timeline of the project, with dated milestones, key decisions and the problems found and fixed, is in the [project log](docs/project_log.md).
 ---
 
 ## References
