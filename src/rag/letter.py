@@ -75,7 +75,7 @@ def _friendly_rule(rule_text):
 
 
 INPUT_LABELS = {
-    "diagnosis_code": "Diagnosis code", "diagnosis_codes": "Diagnosis codes",
+    "diagnosis_code": "Diagnosis for this request", "diagnosis_codes": "Diagnosis history",
     "conservative_treatment_weeks": "Conservative treatment (weeks)", "red_flag_present": "Red flag present",
     "patient_age": "Age", "radiculopathy": "Radiculopathy", "surgical_candidate": "Candidate for surgery or intervention",
     "functional_limitation": "Functional limitation", "prior_imaging_within_12mo": "Prior imaging within 12 months",
@@ -214,6 +214,10 @@ def _prompt(assessment, base_letter):
         "Do not add any clinical details, numbers, dates or codes that are not in the facts. "
         "Keep every '(team assumption)' label, keep the policy section names in the medical necessity "
         "section, and copy the documentation requirements in full. "
+        "Rewrite the clinical_summary and medical_necessity sections in your own words as clear, "
+        "professional prose in full sentences (do not copy them word for word): summarize the patient's "
+        "situation, and explain how each fact meets the cited policy criterion. Keep the header, request, "
+        "documentation_enclosed, follow_up_plan and signature sections exactly as given. "
         "Never say the request is approved or denied. Return JSON with exactly these keys: "
         + ", ".join(SECTIONS) + ". Keep each section short and professional.\n\n"
         f"FACTS (from the claim and assessment):\n{json.dumps(base_letter['sections'], indent=2)}\n\n"
